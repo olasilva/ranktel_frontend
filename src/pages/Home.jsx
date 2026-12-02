@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { getHome } from '../api.js';
 import { naira } from '../format.js';
 import { TONES } from '../data.js';
@@ -8,6 +8,7 @@ import Newsletter from '../components/Newsletter.jsx';
 import { Store, Heart } from '../components/Icons.jsx';
 import { useWishlist } from '../CartContext.jsx';
 import ScrollReveal from '../components/ScrollReveal.jsx';
+import Loader from '../components/Loader.jsx';
 
 const CATS = [
   ['Clothing', 'Denim, Outerwear & Tops', '/clothing', 'clothes.png'],
@@ -23,6 +24,7 @@ const PERKS = [
 ];
 
 export default function Home() {
+  const { config } = useOutletContext();
   const [arrivals, setArrivals] = useState(null);
   const [err, setErr] = useState('');
   const wl = useWishlist();
@@ -70,7 +72,7 @@ export default function Home() {
         <p className="eyebrow">Limited release archive</p>
         <h2 className="display mt-3 text-3xl sm:text-4xl">New arrivals</h2>
         {err && <div className="py-12 text-center"><p className="text-muted">{err}</p><button className="btn-line mt-3" onClick={load}>Try again</button></div>}
-        {!arrivals && !err && <p className="py-12 text-center text-sm text-muted">Loading…</p>}
+        {!arrivals && !err && <Loader label="Loading arrivals…" className="justify-center py-12" />}
         {arrivals && (
           <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {arrivals.map((a) => (
@@ -116,14 +118,20 @@ export default function Home() {
       {/* Perks */}
       <section className="bg-foot py-8">
         <div className="wrap grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {PERKS.map(([t, d, tag, tone], i) => (
+          {PERKS.map(([t, d, tag, tone], i) => {
+            const paystackUnavailable = i === 2 && config && !config.paystack;
+            const title = paystackUnavailable ? 'Pay at the Kurudu store' : t;
+            const description = paystackUnavailable ? 'Online payments are temporarily unavailable. Reserve your order and pay when collecting at the store.' : d;
+            const label = paystackUnavailable ? 'Pickup payment available' : tag;
+            return (
             <div key={t} className="flex flex-col bg-ink/50 p-4">
               <span className={i === 1 ? 'text-accent' : 'text-lav'}><Store /></span>
-              <h3 className="mt-3 text-xs font-bold uppercase tracking-wider">{t}</h3>
-              <p className="mt-2 flex-1 text-xs leading-relaxed text-muted">{d}</p>
-              <p className={`mt-3 text-[9px] font-bold uppercase tracking-[0.16em] ${tone}`}>{tag}</p>
+              <h3 className="mt-3 text-xs font-bold uppercase tracking-wider">{title}</h3>
+              <p className="mt-2 flex-1 text-xs leading-relaxed text-muted">{description}</p>
+              <p className={`mt-3 text-[9px] font-bold uppercase tracking-[0.16em] ${tone}`}>{label}</p>
             </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

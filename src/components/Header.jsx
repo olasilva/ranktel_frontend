@@ -7,7 +7,7 @@ import { useAuth } from '../AuthContext.jsx';
 export default function Header({ onBag }) {
   const { count } = useCart();
   const wish = useWishlist();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const link = ({ isActive }) => `text-[11px] font-semibold uppercase tracking-[0.2em] ${isActive ? 'border-b border-accent pb-1 text-accent' : 'text-neutral-300 hover:text-white'}`;
   return (
@@ -29,10 +29,23 @@ export default function Header({ onBag }) {
             {count > 0 && <span className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-sm bg-cobalt px-1 text-[10px] font-bold text-white">{count}</span>}
           </button>
           <span className="hidden h-7 w-7 rounded-full bg-accent sm:block" aria-hidden />
-          <button className="btn-line !px-3 !py-1.5 md:hidden" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close' : 'Menu'}</button>
+          <button className="btn-line !px-3 !py-1.5 md:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="mobile-navigation">{open ? 'Close' : 'Menu'}</button>
         </div>
       </div>
-      {open && <nav className="nav-water reveal-up wrap flex flex-col gap-3 pb-4 md:hidden" aria-label="Mobile">{NAV.map(([n, to], i) => <NavLink key={n} to={to} end={to === '/'} onClick={() => setOpen(false)} style={{ animationDelay: `${i * 60}ms` }} className={`${link} reveal-up`}>{n}</NavLink>)}</nav>}
+      {open && (
+        <nav id="mobile-navigation" className="nav-water reveal-up wrap flex flex-col gap-3 pb-4 md:hidden" aria-label="Mobile">
+          {NAV.map(([n, to], i) => <NavLink key={n} to={to} end={to === '/'} onClick={() => setOpen(false)} style={{ animationDelay: `${i * 60}ms` }} className={`${link} reveal-up`}>{n}</NavLink>)}
+          <div className="mt-2 flex flex-col gap-3 border-t border-line pt-4">
+            <NavLink to="/account" onClick={() => setOpen(false)} className={link}>{user ? 'My account' : 'Sign in'}</NavLink>
+            <NavLink to="/favorites" onClick={() => setOpen(false)} className={link}>Favorites{wish.slugs.length > 0 ? ` (${wish.slugs.length})` : ''}</NavLink>
+            {user ? (
+              <button className="w-fit text-left text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-300 hover:text-white" onClick={() => { signOut(); setOpen(false); }}>Sign out</button>
+            ) : (
+              <NavLink to="/account/create" onClick={() => setOpen(false)} className={link}>Create account</NavLink>
+            )}
+          </div>
+        </nav>
+      )}
     </header>
   );
 }

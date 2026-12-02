@@ -1,4 +1,5 @@
 export const NAV = [['Home', '/'], ['New arrivals', '/new-arrivals'], ['Clothing', '/clothing'], ['Shoes', '/shoes'], ['Bags', '/bags'], ['Accessories', '/accessories'], ['Sale', '/sale']];
+export const FREE_DELIVERY_THRESHOLD = 160000;
 export const CATS = {
   clothing: { title: 'Clothing Collection', crumb: 'Clothing', all: 'All clothing', loadMore: 'Load more pieces', hero: 'clothes.png' },
   shoes: { title: 'Shoes & Footwear Collection', crumb: 'Shoes & Footwear', all: 'All footwear', loadMore: 'Load more footwear', hero: 'shopping.png' },

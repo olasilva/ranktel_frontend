@@ -1,14 +1,15 @@
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { useCart } from '../CartContext.jsx';
 import { naira } from '../format.js';
+import { FREE_DELIVERY_THRESHOLD } from '../data.js';
 import Photo from '../components/Photo.jsx';
-
-const FREE_DELIVERY = 160000;
 
 export default function Bag() {
   const cart = useCart();
-  const remaining = Math.max(0, FREE_DELIVERY - cart.subtotal);
-  const progress = Math.min(100, (cart.subtotal / FREE_DELIVERY) * 100);
+  const { config } = useOutletContext();
+  const freeDeliveryThreshold = config?.freeDeliveryThreshold ?? FREE_DELIVERY_THRESHOLD;
+  const remaining = Math.max(0, freeDeliveryThreshold - cart.subtotal);
+  const progress = Math.min(100, (cart.subtotal / freeDeliveryThreshold) * 100);
 
   return (
     <main className="wrap py-12 sm:py-16">
@@ -24,7 +25,7 @@ export default function Bag() {
         <section className="mt-10 border border-line bg-panel2 p-5">
           <div className="flex flex-wrap justify-between gap-3 text-sm">
             <p>{remaining ? <>Add <b className="text-accent">{naira(remaining)}</b> more for free express delivery across Nigeria.</> : <b className="text-emerald-400">You have unlocked free express delivery.</b>}</p>
-            <span className="label">{naira(cart.subtotal)} / {naira(FREE_DELIVERY)}</span>
+            <span className="label">{naira(cart.subtotal)} / {naira(freeDeliveryThreshold)}</span>
           </div>
           <div className="mt-3 h-1.5 bg-line"><div className="h-full bg-gradient-to-r from-accent to-orange-300" style={{ width: `${progress}%` }} /></div>
         </section>

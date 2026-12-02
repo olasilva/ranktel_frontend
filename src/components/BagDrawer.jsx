@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { useCart } from '../CartContext.jsx';
 import { createOrder } from '../api.js';
 import { naira } from '../format.js';
+import { FREE_DELIVERY_THRESHOLD } from '../data.js';
 import Photo from './Photo.jsx';
 import { Close } from './Icons.jsx';
 import { useAuth } from '../AuthContext.jsx';
+import CopyTrackingCode from './CopyTrackingCode.jsx';
 
 const blank = { name: '', phone: '', email: '', address: '', city: '' };
 
-export default function BagDrawer({ open, onClose, config }) {
+export default function BagDrawer({ open, onClose, config, configError }) {
   const cart = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -29,9 +31,20 @@ export default function BagDrawer({ open, onClose, config }) {
       setStep('checkout');
     }
   }, [open, user]);
+  useEffect(() => {
+    if (!config) return;
+    setPayment((current) => {
+      if (current === 'paystack' && config.paystack) return current;
+      if (current === 'store' && delivery === 'pickup') return current;
+      if (config.paystack) return 'paystack';
+      return delivery === 'pickup' ? 'store' : '';
+    });
+  }, [config, delivery]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const fee = delivery === 'ship' ? config?.shippingFee || 0 : 0;
+  const freeDeliveryThreshold = config?.freeDeliveryThreshold ?? FREE_DELIVERY_THRESHOLD;
+  const fee = delivery === 'ship' && cart.subtotal < freeDeliveryThreshold ? config?.shippingFee || 0 : 0;
   const total = cart.subtotal + fee;
+  const paymentReady = Boolean(config) && (payment === 'paystack' ? config.paystack : payment === 'store' && delivery === 'pickup');
   if (!open) return null;
 
   const close = () => { onClose(); if (step === 'done') setStep('bag'); };
@@ -39,6 +52,7 @@ export default function BagDrawer({ open, onClose, config }) {
 
   async function submit(e) {
     e.preventDefault();
+    if (!paymentReady) return;
     setSt({ busy: true, err: '' });
     try {
       const res = await createOrder({
@@ -65,6 +79,8 @@ export default function BagDrawer({ open, onClose, config }) {
             <p className="text-lg font-bold text-emerald-400">Thank you.</p>
             <p className="mt-3">Order <b>{done.orderNo}</b> is reserved. Total to pay at the store: <b>{naira(done.total)}</b>.</p>
             <p className="mt-3 text-muted">We hold your size for 48 hours{done.holdUntil ? `, until ${new Date(done.holdUntil).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}. Collect from our Kurudu, Abuja flagship and quote your order number at the desk.</p>
+            {done.trackingId && <p className="mt-4 flex flex-wrap items-center gap-2">Tracking code: <code className="text-accent">{done.trackingId}</code><CopyTrackingCode trackingId={done.trackingId} /></p>}
+            <button className="btn-line mt-5" onClick={() => { close(); navigate('/account'); }}>View your orders</button>
             <button className="btn-cobalt mt-6" onClick={close}>Continue shopping</button>
           </div>
         )}
@@ -118,7 +134,7 @@ export default function BagDrawer({ open, onClose, config }) {
               </div>
               <fieldset className="space-y-2"><legend className="label mb-2">Delivery</legend>
                 <Choice checked={delivery === 'pickup'} onChange={() => pickDelivery('pickup')} title="Pickup at Kurudu, Abuja" sub="Free • ready in 2 hours" />
-                <Choice checked={delivery === 'ship'} onChange={() => pickDelivery('ship')} title="Ship from Lagos Hub" sub={`${config?.shippingFee ? naira(config.shippingFee) : 'Free'} • ships within 24 hours`} />
+                <Choice checked={delivery === 'ship'} onChange={() => pickDelivery('ship')} title="Ship from Lagos Hub" sub={`${cart.subtotal >= freeDeliveryThreshold || !config?.shippingFee ? 'Free' : naira(config.shippingFee)} • ships within 24 hours`} />
               </fieldset>
               {delivery === 'ship' && (
                 <div className="space-y-3">
@@ -128,9 +144,11 @@ export default function BagDrawer({ open, onClose, config }) {
               )}
               <input className="field" placeholder="Referral code (optional)" value={referralCode} onChange={(e) => setReferralCode(e.target.value)} />
               <fieldset className="space-y-2"><legend className="label mb-2">Payment</legend>
-                <Choice checked={payment === 'paystack'} onChange={() => setPayment('paystack')} title="Pay online with Paystack" sub="Card, bank transfer, USSD" disabled={config && !config.paystack} />
+                <Choice checked={payment === 'paystack'} onChange={() => setPayment('paystack')} title="Pay online with Paystack" sub="Card, bank transfer, USSD" disabled={!config?.paystack} />
                 <Choice checked={payment === 'store'} onChange={() => setPayment('store')} title="Pay at Store" sub="Kurudu pickup only" disabled={delivery !== 'pickup'} />
               </fieldset>
+              {!config && <p role={configError ? 'alert' : 'status'} className="text-sm text-muted">{configError ? `Could not load payment options: ${configError}` : 'Checking payment options…'}</p>}
+              {config && !config.paystack && <p role="status" className="text-sm text-muted">Online payments are unavailable right now. Choose pickup and pay at the store.</p>}
               {st.err && <p role="alert" className="text-sm text-rose-400">{st.err}</p>}
             </div>
             <div className="border-t border-line p-5">
@@ -138,7 +156,7 @@ export default function BagDrawer({ open, onClose, config }) {
               <p className="mt-1 flex justify-between text-base font-bold"><span>Total</span><span>{naira(total)}</span></p>
               <div className="mt-4 flex gap-2">
                 <button type="button" className="btn-line" onClick={() => setStep('bag')}>Back</button>
-                <button className="btn-cobalt flex-1" disabled={st.busy}>{st.busy ? 'Please wait…' : payment === 'paystack' ? `Pay ${naira(total)}` : 'Place order'}</button>
+                <button className="btn-cobalt flex-1" disabled={st.busy || !paymentReady}>{st.busy ? payment === 'paystack' ? 'Opening Paystack…' : 'Placing order…' : !config ? 'Checking payment options…' : !paymentReady ? 'Choose an available payment option' : payment === 'paystack' ? `Pay ${naira(total)}` : 'Place order'}</button>
               </div>
             </div>
           </form>

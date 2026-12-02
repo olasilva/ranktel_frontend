@@ -9,6 +9,7 @@ import BagDrawer from './components/BagDrawer.jsx';
 export default function Layout() {
   const [bagOpen, setBagOpen] = useState(false);
   const [config, setConfig] = useState(null);
+  const [configError, setConfigError] = useState('');
   const [notice, setNotice] = useState(null);
   const { pathname } = useLocation();
   const cart = useCart();
@@ -18,7 +19,13 @@ export default function Layout() {
     setBagOpen(true);
   }, [pathname]);
 
-  useEffect(() => { getConfig().then(setConfig).catch(() => {}); }, []);
+  useEffect(() => {
+    let active = true;
+    getConfig()
+      .then((result) => { if (active) setConfig(result); })
+      .catch((error) => { if (active) setConfigError(error.message); });
+    return () => { active = false; };
+  }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   // Returning from Paystack: confirm the payment with the server.
@@ -44,10 +51,10 @@ export default function Layout() {
         </div>
       )}
       <div key={pathname} className="page-enter drop-load">
-        <Outlet context={{ openBag: () => setBagOpen(true), config }} />
+        <Outlet context={{ openBag: () => setBagOpen(true), config, configError }} />
       </div>
-      <Footer />
-      <BagDrawer open={bagOpen} onClose={() => setBagOpen(false)} config={config} />
+      <Footer config={config} />
+      <BagDrawer open={bagOpen} onClose={() => setBagOpen(false)} config={config} configError={configError} />
     </>
   );
 }

@@ -62,7 +62,7 @@ export default function BuyBox({ p, config, onAdded }) {
         <span className="text-accent"><Store /></span>
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent">Kurudu Abuja flagship pickup</p>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Pay online via Paystack or select “Pay at Store” with complimentary 2-hour immediate pickup at {config?.pickup || 'Kurudu, Abuja FCT'}.</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{config?.paystack ? 'Pay online via Paystack or select “Pay at Store” with complimentary 2-hour immediate pickup' : 'Pay at the store with complimentary 2-hour immediate pickup'} at {config?.pickup || 'Kurudu, Abuja FCT'}.</p>
         </div>
       </div>
 

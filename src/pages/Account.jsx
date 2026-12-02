@@ -1,22 +1,42 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { getMyOrders, getReferral } from '../api.js';
 import { naira } from '../format.js';
+import Loader from '../components/Loader.jsx';
+import CopyTrackingCode from '../components/CopyTrackingCode.jsx';
+
+const TRACKING_REFRESH_MS = 30000;
 
 const TRACKING_STEPS = [
   { status: 'paid', label: 'Order placed', detail: 'Your payment has been received.' },
-  { status: 'ready_for_pickup', label: 'Being prepared', detail: 'Your order is being prepared for dispatch or pickup.' },
-  { status: 'shipped', label: 'On the way', detail: 'Your order has left Ranktel and is on its way.' },
+  { status: 'processing', label: 'Being prepared', detail: 'Your order is being prepared for dispatch or pickup.' },
+  { status: 'shipped', label: 'Dispatched', detail: 'Your order has left Ranktel and is on its way.' },
+  { status: 'out_for_delivery', label: 'Out for delivery', detail: 'Your order is with the delivery team.' },
   { status: 'completed', label: 'Delivered', detail: 'Your order has been completed.' },
 ];
 
 const statusLabel = (status) => status.replaceAll('_', ' ');
+const trackingProgress = {
+  pending_payment: -1,
+  awaiting_store_payment: -1,
+  paid: 0,
+  processing: 1,
+  ready_for_pickup: 1,
+  shipped: 2,
+  in_transit: 2,
+  out_for_delivery: 3,
+  completed: 4,
+};
 
 function OrderTracker({ order }) {
   const isCancelled = order.status === 'cancelled';
-  const currentIndex = TRACKING_STEPS.findIndex(({ status }) => status === order.status);
-  const progressIndex = currentIndex === -1 && order.status === 'pending_payment' ? -1 : currentIndex;
+  const progressIndex = trackingProgress[order.status] ?? -1;
+  const tracking = order.tracking || {};
+  const history = Array.isArray(tracking.history) ? tracking.history.slice(-3).reverse() : [];
+  const eta = tracking.eta && !Number.isNaN(Date.parse(tracking.eta))
+    ? new Date(tracking.eta).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })
+    : null;
 
   return (
     <div className="mt-5 border border-line bg-panel2 p-5">
@@ -56,9 +76,31 @@ function OrderTracker({ order }) {
           })}
         </ol>
       )}
+      {order.status === 'awaiting_store_payment' && (
+        <p className="mt-5 text-sm text-muted">Your Kurudu pickup order is reserved for 48 hours while awaiting payment at the store.</p>
+      )}
 
       <div className="mt-6 grid gap-3 border-t border-line pt-4 text-xs text-muted sm:grid-cols-2">
-        <p>Tracking ID: <b className="text-neutral-200">{order.trackingId || 'Assigned when dispatched'}</b></p>
+        <p>Current location: <b className="text-neutral-200">{tracking.location?.label || 'Awaiting dispatch update'}</b></p>
+        <p>Estimated arrival: <b className="text-neutral-200">{eta || 'Not set yet'}</b></p>
+        {tracking.note && <p className="sm:col-span-2">Latest note: <b className="text-neutral-200">{tracking.note}</b></p>}
+        {history.length > 0 && (
+          <div className="space-y-2 sm:col-span-2">
+            <p className="label">Recent updates</p>
+            {history.map((entry, index) => (
+              <p key={`${entry.at}-${index}`} className="flex flex-wrap gap-x-2">
+                <span>{entry.at ? new Date(entry.at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : statusLabel(entry.status)}</span>
+                {entry.location?.label && <span>· {entry.location.label}</span>}
+                {entry.eta && <span>· ETA {new Date(entry.eta).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}</span>}
+                {entry.note && <span>· {entry.note}</span>}
+              </p>
+            ))}
+          </div>
+        )}
+        <p className="flex flex-wrap items-center gap-2">
+          Tracking code: <b className="text-neutral-200">{order.trackingId || 'Assigned when dispatched'}</b>
+          {order.trackingId && <CopyTrackingCode trackingId={order.trackingId} />}
+        </p>
         <p className="sm:text-right">Total: <b className="text-neutral-200">{naira(order.total)}</b></p>
       </div>
     </div>
@@ -71,15 +113,45 @@ export default function Account() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [referral, setReferral] = useState(null);
   const [error, setError] = useState('');
-  const loadAccount = () => Promise.all([getMyOrders(), getReferral()])
-    .then(([orderData, referralData]) => {
-      setOrders(orderData.orders);
-      setSelectedOrder((current) => orderData.orders.find((order) => order.orderNo === current?.orderNo) || orderData.orders[0] || null);
-      setReferral(referralData);
-    });
-  useEffect(() => {
-    loadAccount().catch((e) => setError(e.message));
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const updateOrders = useCallback(async () => {
+    const orderData = await getMyOrders();
+    setOrders(orderData.orders);
+    setSelectedOrder((current) => orderData.orders.find((order) => order.orderNo === current?.orderNo) || orderData.orders[0] || null);
   }, []);
+  const loadAccount = useCallback(async () => {
+    const [, referralData] = await Promise.all([updateOrders(), getReferral()]);
+    setReferral(referralData);
+  }, [updateOrders]);
+
+  useEffect(() => {
+    loadAccount()
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [loadAccount]);
+
+  const hasActiveOrders = orders.some((order) => !['completed', 'cancelled'].includes(order.status));
+  useEffect(() => {
+    if (!hasActiveOrders) return undefined;
+    const intervalId = window.setInterval(() => {
+      updateOrders().catch((e) => setError(e.message));
+    }, TRACKING_REFRESH_MS);
+    return () => window.clearInterval(intervalId);
+  }, [hasActiveOrders, updateOrders]);
+
+  const refresh = async () => {
+    setRefreshing(true);
+    setError('');
+    try {
+      await loadAccount();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <main className="wrap min-h-[calc(100vh-10rem)] py-16">
       <p className="eyebrow">Your Ranktel</p>
@@ -92,7 +164,7 @@ export default function Account() {
         <div className="border border-line bg-panel p-6">
           <p className="label">Orders &amp; tracking</p>
           <h2 className="mt-3 text-xl font-bold">Your orders</h2>
-          {orders.length === 0 ? <p className="mt-2 text-sm text-muted">Your order history will appear here as you shop.</p> : (
+          {loading ? <Loader label="Loading your orders…" className="mt-5" /> : orders.length === 0 ? <p className="mt-2 text-sm text-muted">Your order history will appear here as you shop.</p> : (
             <>
               <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
                 {orders.map((order) => (
@@ -108,9 +180,10 @@ export default function Account() {
               </div>
               {selectedOrder && <OrderTracker order={selectedOrder} />}
               {selectedOrder?.items?.length > 0 && <p className="mt-4 text-xs text-muted">{selectedOrder.items.map((item) => `${item.name} × ${item.qty}`).join(', ')}</p>}
+              {hasActiveOrders && <p className="mt-3 text-xs text-muted">Tracking refreshes automatically every 30 seconds while your order is active.</p>}
             </>
           )}
-          <button className="mt-5 text-xs text-accent underline" onClick={() => { setError(''); loadAccount().catch((e) => setError(e.message)); }}>Refresh tracking</button>
+          {!loading && <button className="mt-5 text-xs text-accent underline disabled:opacity-50" disabled={refreshing} onClick={refresh}>{refreshing ? 'Refreshing…' : 'Refresh tracking'}</button>}
           <Link className="mt-5 inline-block text-sm text-accent hover:underline" to="/">Continue shopping →</Link>
         </div>
         <div className="space-y-4">

@@ -6,6 +6,7 @@ import BuyBox from '../components/BuyBox.jsx';
 import Story from '../components/Story.jsx';
 import Appraisals from '../components/Appraisals.jsx';
 import ProductRow from '../components/ProductRow.jsx';
+import Loader from '../components/Loader.jsx';
 
 export default function Product() {
   const { slug } = useParams();
@@ -20,7 +21,7 @@ export default function Product() {
   if (error) return (
     <div className="wrap py-32 text-center"><p className="text-muted">{error}</p><div className="mt-4 flex justify-center gap-3"><button className="btn-line" onClick={load}>Try again</button><Link to="/clothing" className="btn-cobalt">Browse clothing</Link></div></div>
   );
-  if (!data) return <div className="wrap py-40 text-center text-sm text-muted">Loading…</div>;
+  if (!data) return <Loader label="Loading product…" className="wrap justify-center py-40" />;
   const { product: p, reviews, related, config } = data;
   return (
     <main>
