@@ -8,6 +8,7 @@ import Photo from './Photo.jsx';
 import { Close } from './Icons.jsx';
 import { useAuth } from '../AuthContext.jsx';
 import CopyTrackingCode from './CopyTrackingCode.jsx';
+import StoreLocationLink from './StoreLocationLink.jsx';
 
 const blank = { name: '', phone: '', email: '', address: '', city: '' };
 
@@ -78,7 +79,7 @@ export default function BagDrawer({ open, onClose, config, configError }) {
           <div className="flex-1 p-6 text-sm leading-relaxed">
             <p className="text-lg font-bold text-emerald-400">Thank you.</p>
             <p className="mt-3">Order <b>{done.orderNo}</b> is reserved. Total to pay at the store: <b>{naira(done.total)}</b>.</p>
-            <p className="mt-3 text-muted">We hold your size for 48 hours{done.holdUntil ? `, until ${new Date(done.holdUntil).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}. Collect from our Kurudu, Abuja flagship and quote your order number at the desk.</p>
+            <p className="mt-3 text-muted">We hold your size for 48 hours{done.holdUntil ? `, until ${new Date(done.holdUntil).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}. Collect from our <StoreLocationLink config={config} className="underline hover:text-white">Kurudu, Abuja flagship</StoreLocationLink> and quote your order number at the desk.</p>
             {done.trackingId && <p className="mt-4 flex flex-wrap items-center gap-2">Tracking code: <code className="text-accent">{done.trackingId}</code><CopyTrackingCode trackingId={done.trackingId} /></p>}
             <button className="btn-line mt-5" onClick={() => { close(); navigate('/account'); }}>View your orders</button>
             <button className="btn-cobalt mt-6" onClick={close}>Continue shopping</button>
@@ -134,6 +135,7 @@ export default function BagDrawer({ open, onClose, config, configError }) {
               </div>
               <fieldset className="space-y-2"><legend className="label mb-2">Delivery</legend>
                 <Choice checked={delivery === 'pickup'} onChange={() => pickDelivery('pickup')} title="Pickup at Kurudu, Abuja" sub="Free • ready in 2 hours" />
+                <StoreLocationLink config={config} className="ml-8 text-xs text-accent underline">View pickup location on map ↗</StoreLocationLink>
                 <Choice checked={delivery === 'ship'} onChange={() => pickDelivery('ship')} title="Ship from Lagos Hub" sub={`${cart.subtotal >= freeDeliveryThreshold || !config?.shippingFee ? 'Free' : naira(config.shippingFee)} • ships within 24 hours`} />
               </fieldset>
               {delivery === 'ship' && (

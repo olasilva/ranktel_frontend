@@ -3,6 +3,7 @@ import { useCart, useWishlist } from '../CartContext.jsx';
 import { naira } from '../format.js';
 import { Heart, Store, Close } from './Icons.jsx';
 import Accordion from './Accordion.jsx';
+import StoreLocationLink from './StoreLocationLink.jsx';
 
 export default function BuyBox({ p, config, onAdded }) {
   const cart = useCart();
@@ -61,8 +62,8 @@ export default function BuyBox({ p, config, onAdded }) {
       <div className="mt-4 flex gap-3 bg-panel p-4">
         <span className="text-accent"><Store /></span>
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent">Kurudu Abuja flagship pickup</p>
-          <p className="mt-1 text-xs leading-relaxed text-muted">{config?.paystack ? 'Pay online via Paystack or select “Pay at Store” with complimentary 2-hour immediate pickup' : 'Pay at the store with complimentary 2-hour immediate pickup'} at {config?.pickup || 'Kurudu, Abuja FCT'}.</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent"><StoreLocationLink config={config} className="hover:text-white">Kurudu Abuja flagship pickup</StoreLocationLink></p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">{config?.paystack ? 'Pay online via Paystack or select “Pay at Store” with complimentary 2-hour immediate pickup' : 'Pay at the store with complimentary 2-hour immediate pickup'} at <StoreLocationLink config={config} className="underline hover:text-white">{config?.pickup || 'Kurudu, Abuja FCT'}</StoreLocationLink>.</p>
         </div>
       </div>
 

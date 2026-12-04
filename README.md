@@ -7,5 +7,5 @@
 Pages: / (home), /clothing, /shoes, /bags, /accessories, /sale, /product/:slug.
 Vercel routes `/api/*` to the backend using `vercel.json` and serves all other paths from `index.html` for client-side routing. For other hosts, proxy `/api` to the backend and rewrite all app paths to `index.html` (e.g. Netlify `/* /index.html 200` or nginx `try_files $uri /index.html`).
 
-Photos go in public/images (file names listed in the README.txt there). `VITE_API_URL` in `.env` sets the Vite development proxy target; production API requests use the same-origin `/api` route.
+Photos go in public/images (file names listed in the README.txt there). Admins can upload JPEG, PNG, or WebP images (up to 5 MB) from the product and latest-update forms; the backend returns a persistent image URL. Latest updates are stored by the backend and require its `004_latest_updates.sql` migration when using Supabase. Store address links use the `pickupMapUrl` returned by the API, with `PICKUP_MAP_URL` available to configure the destination. `VITE_API_URL` in `.env` sets the Vite development proxy target; production API requests use the same-origin `/api` route.
 Set VITE_INVENTORY_APP_URL to the Dranks inventory/staff frontend origin if it differs from https://dranks-frontend.vercel.app.

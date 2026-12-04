@@ -5,6 +5,7 @@ import { useCart } from '../CartContext.jsx';
 import { createOrder } from '../api.js';
 import { naira } from '../format.js';
 import { FREE_DELIVERY_THRESHOLD } from '../data.js';
+import StoreLocationLink from '../components/StoreLocationLink.jsx';
 
 const blank = { name: '', phone: '', email: '', address: '', city: '' };
 
@@ -62,6 +63,7 @@ export default function Checkout() {
         </div>
         <fieldset className="mt-8 space-y-3"><legend className="label mb-3">Delivery method</legend>
           <Choice checked={delivery === 'pickup'} onChange={() => setDelivery('pickup')} title="Kurudu flagship pickup" sub="Complimentary • ready in 2 hours" />
+          <StoreLocationLink config={config} className="ml-8 text-xs text-accent underline">View pickup location on map ↗</StoreLocationLink>
           <Choice checked={delivery === 'ship'} onChange={() => setDelivery('ship')} title="Express nationwide dispatch" sub={cart.subtotal >= freeDeliveryThreshold ? 'Complimentary delivery' : config?.shippingFee ? naira(config.shippingFee) : 'Calculated by hub'} />
         </fieldset>
         {delivery === 'ship' && <div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="label sm:col-span-2">Address<input required className="field mt-2" value={form.address} onChange={set('address')} autoComplete="street-address" /></label><label className="label">City<input required className="field mt-2" value={form.city} onChange={set('city')} /></label></div>}

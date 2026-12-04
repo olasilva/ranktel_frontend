@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
+import StoreLocationLink from '../components/StoreLocationLink.jsx';
 
 export default function Auth({ create = false }) {
+  const { config } = useOutletContext();
   const { user, signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -30,10 +32,10 @@ export default function Auth({ create = false }) {
       <div className="mx-auto w-full max-w-2xl border border-line bg-panel p-6 sm:p-12">
         <p className="eyebrow">{create ? 'Client enrollment // Drop 04 access' : 'Atelier access // Client portal'}</p>
         <h1 className="display mt-4 text-4xl sm:text-5xl">{create ? 'Create your Ranktel account' : <>Welcome back to<br />the vault</>}</h1>
-        <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">{create ? 'Create a client profile for reserved silhouettes, fitting schedules, and private drop allocations.' : 'Sign in to access reserved silhouettes, Kurudu studio fitting schedules, and private drop allocations.'}</p>
+        <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">{create ? 'Create a client profile for reserved silhouettes, fitting schedules, and private drop allocations.' : <>Sign in to access reserved silhouettes, <StoreLocationLink config={config} className="underline hover:text-white">Kurudu studio</StoreLocationLink> fitting schedules, and private drop allocations.</>}</p>
         {create && <div className="mt-8 grid gap-3 border border-line bg-panel2 p-3 text-xs sm:grid-cols-2">
           <div><b className="block uppercase tracking-wider text-white">Welcome privilege</b><span className="text-muted">Automatic 10% code applied to Drop 04 releases.</span></div>
-          <div><b className="block uppercase tracking-wider text-white">Kurudu VIP lounge</b><span className="text-muted">Complimentary fitting suite reservation included.</span></div>
+          <div><b className="block uppercase tracking-wider text-white"><StoreLocationLink config={config} className="hover:text-accent">Kurudu VIP lounge</StoreLocationLink></b><span className="text-muted">Complimentary fitting suite reservation included.</span></div>
         </div>}
         <form onSubmit={submit} className="mt-8 space-y-4">
           {create && <label className="label block">Full name<input required className="field mt-2" placeholder="Your full name" autoComplete="name" value={form.name} onChange={set('name')} /></label>}

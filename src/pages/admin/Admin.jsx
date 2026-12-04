@@ -3,8 +3,9 @@ import { naira } from '../../format.js';
 import Loader from '../../components/Loader.jsx';
 import CopyTrackingCode from '../../components/CopyTrackingCode.jsx';
 import {
-  confirmStorePayment, createAdminProduct, deleteAdminProduct, getAdminOrders, getAdminProducts,
-  sendAdminMessage, updateAdminOrderStatus, updateAdminProduct, verifyAdminOrderPayment,
+  confirmStorePayment, createAdminProduct, createAdminUpdate, deleteAdminProduct, deleteAdminUpdate,
+  getAdminOrders, getAdminProducts, getAdminUpdates, sendAdminMessage, updateAdminOrderStatus,
+  updateAdminProduct, updateAdminUpdate, uploadAdminImage, verifyAdminOrderPayment,
 } from '../../api.js';
 
 const STATUSES = ['processing', 'ready_for_pickup', 'shipped', 'in_transit', 'out_for_delivery', 'completed', 'cancelled'];
@@ -14,7 +15,27 @@ const EMPTY_PRODUCT = {
   kicker: 'Ranktel collection', spec: '', blurb: '', image_url: '',
   colors: 'black', sizeType: 'alpha', rangeStart: 36, rangeEnd: 46,
 };
+const EMPTY_UPDATE = { title: '', body: '', image_url: '' };
 const CATEGORY_SIZE_TYPES = { clothing: 'alpha', shoes: 'shoe', bags: 'one', accessories: 'belt' };
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+const imageSource = (image) => (
+  image && (/^https?:\/\//i.test(image) || /^data:image\//i.test(image) || image.startsWith('/'))
+    ? image
+    : image ? `/images/${image}` : ''
+);
+
+const productPayload = (product) => ({
+  ...product,
+  price: Number(product.price),
+  compareAt: product.compareAt === '' || product.compareAt == null ? null : Number(product.compareAt),
+  colors: Array.isArray(product.colors)
+    ? product.colors
+    : String(product.colors || '').split(',').map((color) => color.trim()).filter(Boolean),
+  rangeStart: Number(product.rangeStart),
+  rangeEnd: Number(product.rangeEnd),
+});
 
 const toDateTimeInput = (value) => {
   if (!value) return '';
@@ -24,8 +45,52 @@ const toDateTimeInput = (value) => {
     : new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 
-function ProductForm({ product, creating, saving, onChange, onSubmit, onCancel }) {
-  const set = (field) => (event) => onChange({ ...product, [field]: event.target.value });
+function ImageField({ imageUrl, onUrlChange, onImageFileChange, disabled }) {
+  const [preview, setPreview] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+  const chooseImage = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!IMAGE_TYPES.has(file.type)) {
+      setPreview('');
+      onImageFileChange(null);
+      setError('Choose a JPEG, PNG, or WebP image.');
+      return;
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      setPreview('');
+      onImageFileChange(null);
+      setError('Image must be 5 MB or smaller.');
+      return;
+    }
+    setError('');
+    setPreview(URL.createObjectURL(file));
+    onImageFileChange(file);
+  };
+  const changeUrl = (event) => {
+    setPreview('');
+    setError('');
+    onImageFileChange(null);
+    onUrlChange(event.target.value);
+  };
+
+  return (
+    <>
+      <label className="label sm:col-span-2">Image URL or public image path<input className="field mt-2" maxLength="2048" placeholder="https://... or clothes.png" value={imageUrl?.startsWith('data:image/') ? '' : imageUrl || ''} onChange={changeUrl} disabled={disabled} /></label>
+      <label className="label sm:col-span-2">Or upload a JPEG, PNG, or WebP from this device<input className="field mt-2" type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseImage} disabled={disabled} /></label>
+      {error && <p className="text-sm text-rose-400 sm:col-span-2">{error}</p>}
+      {(preview || imageUrl) && <img src={preview || imageSource(imageUrl)} alt="Image preview" className="max-h-56 max-w-full object-contain sm:col-span-2" />}
+    </>
+  );
+}
+
+function ProductForm({ product, creating, saving, imageFile, onImageFileChange, onChange, onSubmit, onCancel }) {
+  const set = (field) => (event) => {
+    onChange({ ...product, [field]: event.target.value });
+  };
   const setCategory = (event) => {
     const category = event.target.value;
     const sizeType = product.sizeType === CATEGORY_SIZE_TYPES[product.category]
@@ -34,7 +99,7 @@ function ProductForm({ product, creating, saving, onChange, onSubmit, onCancel }
     onChange({ ...product, category, sizeType });
   };
   return (
-    <form onSubmit={onSubmit} className="mt-5 grid gap-3 border border-cobalt bg-panel p-5 sm:grid-cols-2">
+    <form onSubmit={(event) => onSubmit(event, imageFile)} className="mt-5 grid gap-3 border border-cobalt bg-panel p-5 sm:grid-cols-2">
       <h2 className="display text-xl sm:col-span-2">{creating ? 'Add product' : `Edit ${product.name}`}</h2>
       <label className="label">Product name<input required minLength="2" maxLength="120" className="field mt-2" value={product.name} onChange={set('name')} /></label>
       <label className="label">Category
@@ -64,10 +129,27 @@ function ProductForm({ product, creating, saving, onChange, onSubmit, onCancel }
       <label className="label">Product label<input maxLength="80" className="field mt-2" value={product.kicker} onChange={set('kicker')} /></label>
       <label className="label">Materials / specification<input maxLength="200" className="field mt-2" value={product.spec} onChange={set('spec')} /></label>
       <label className="label">Colors (comma-separated names)<input required className="field mt-2" placeholder="black, indigo" value={Array.isArray(product.colors) ? product.colors.join(', ') : product.colors} onChange={set('colors')} /></label>
-      <label className="label sm:col-span-2">Image URL or public image path<input className="field mt-2" maxLength="2048" placeholder="https://... or clothes.png" value={product.image_url || ''} onChange={set('image_url')} /></label>
+      <ImageField imageUrl={product.image_url} onUrlChange={(image_url) => onChange({ ...product, image_url })} onImageFileChange={onImageFileChange} disabled={saving} />
       <label className="label sm:col-span-2">Product details<textarea rows="4" maxLength="1000" className="field mt-2" placeholder="Describe fabric, fit, care, or notable features." value={product.blurb} onChange={set('blurb')} /></label>
       <div className="flex gap-2 sm:col-span-2">
         <button className="btn-cobalt" disabled={saving}>{saving ? 'Saving…' : creating ? 'Add product' : 'Save product'}</button>
+        <button type="button" className="btn-line" disabled={saving} onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function UpdateForm({ update, creating, saving, imageFile, onImageFileChange, onChange, onSubmit, onCancel }) {
+  const set = (field) => (event) => onChange({ ...update, [field]: event.target.value });
+  return (
+    <form onSubmit={(event) => onSubmit(event, imageFile)} className="mt-5 grid gap-3 border border-cobalt bg-panel p-5 sm:grid-cols-2">
+      <h2 className="display text-xl sm:col-span-2">{creating ? 'Add latest update' : 'Edit latest update'}</h2>
+      <label className="label sm:col-span-2">Title<input required minLength="2" maxLength="120" className="field mt-2" value={update.title} onChange={set('title')} disabled={saving} /></label>
+      <label className="label sm:col-span-2">Update<textarea required minLength="2" maxLength="3000" rows="5" className="field mt-2" value={update.body} onChange={set('body')} disabled={saving} /></label>
+      <ImageField imageUrl={update.image_url} onUrlChange={(image_url) => onChange({ ...update, image_url })} onImageFileChange={onImageFileChange} disabled={saving} />
+      {imageFile && <p className="text-xs text-muted sm:col-span-2">Selected: {imageFile.name}</p>}
+      <div className="flex gap-2 sm:col-span-2">
+        <button className="btn-cobalt" disabled={saving}>{saving ? 'Saving…' : creating ? 'Publish update' : 'Save update'}</button>
         <button type="button" className="btn-line" disabled={saving} onClick={onCancel}>Cancel</button>
       </div>
     </form>
@@ -164,10 +246,16 @@ function OrderTrackingForm({ order, onSave, onContact, onVerifyPayment, onConfir
 export default function Admin() {
   const [key, setKey] = useState(() => sessionStorage.getItem('ranktel-admin-key') || '');
   const [products, setProducts] = useState([]);
+  const [updates, setUpdates] = useState([]);
   const [orders, setOrders] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [selectedUpdate, setSelectedUpdate] = useState(null);
   const [creating, setCreating] = useState(false);
+  const [creatingUpdate, setCreatingUpdate] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
+  const [savingUpdate, setSavingUpdate] = useState(false);
+  const [productImageFile, setProductImageFile] = useState(null);
+  const [updateImageFile, setUpdateImageFile] = useState(null);
   const [paymentAction, setPaymentAction] = useState('');
   const [message, setMessage] = useState({ email: '', subject: '', body: '' });
   const [state, setState] = useState({ loading: false, error: '', notice: '' });
@@ -176,11 +264,22 @@ export default function Admin() {
     sessionStorage.setItem('ranktel-admin-key', key);
     setState({ loading: true, error: '', notice: '' });
     try {
-      const [productData, orderData] = await Promise.all([getAdminProducts(), getAdminOrders()]);
-      setProducts(productData);
-      setOrders(orderData);
+      const [productData, orderData, updateData] = await Promise.all([getAdminProducts(), getAdminOrders(), getAdminUpdates()]);
+      const productList = Array.isArray(productData) ? productData : productData.products;
+      const orderList = Array.isArray(orderData) ? orderData : orderData.orders;
+      const updateList = Array.isArray(updateData) ? updateData : updateData.updates;
+      if (!Array.isArray(productList) || !Array.isArray(orderList) || !Array.isArray(updateList)) {
+        throw new Error('The admin API returned an unexpected products, orders, or updates response.');
+      }
+      setProducts(productList);
+      setOrders(orderList);
+      setUpdates(updateList);
       setState({ loading: false, error: '', notice: '' });
     } catch (error) {
+      if (error.status === 401 || error.status === 403 || error.message === 'Unauthorized') {
+        sessionStorage.removeItem('ranktel-admin-key');
+        setKey('');
+      }
       setState({ loading: false, error: error.message, notice: '' });
     }
   };
@@ -196,24 +295,66 @@ export default function Admin() {
       rangeStart: product.rangeStart || 36,
       rangeEnd: product.rangeEnd || 46,
     });
+    setProductImageFile(null);
     setCreating(false);
   };
-  const saveProduct = async (event) => {
+  const saveProduct = async (event, imageFile) => {
     event.preventDefault();
     setSavingProduct(true);
     setState((current) => ({ ...current, error: '', notice: '' }));
     try {
-      const { product } = creating
-        ? await createAdminProduct(selected)
-        : await updateAdminProduct(selected.slug, selected);
+      const uploaded = imageFile ? await uploadAdminImage(imageFile) : null;
+      const payload = productPayload({ ...selected, image_url: uploaded?.image_url || selected.image_url });
+      const result = creating
+        ? await createAdminProduct(payload)
+        : await updateAdminProduct(selected.slug, payload);
+      const product = result.product || result;
       setProducts((current) => creating
         ? [product, ...current]
         : current.map((item) => item.slug === product.slug ? product : item));
       setSelected(null);
       setCreating(false);
+      setProductImageFile(null);
       setState((current) => ({ ...current, error: '', notice: creating ? 'Product added.' : 'Product updated.' }));
     } catch (error) { setState((current) => ({ ...current, error: error.message })); }
     finally { setSavingProduct(false); }
+  };
+  const editUpdate = (update) => {
+    setSelectedUpdate({ ...update });
+    setUpdateImageFile(null);
+    setCreatingUpdate(false);
+  };
+  const saveUpdate = async (event, imageFile) => {
+    event.preventDefault();
+    setSavingUpdate(true);
+    setState((current) => ({ ...current, error: '', notice: '' }));
+    try {
+      const uploaded = imageFile ? await uploadAdminImage(imageFile) : null;
+      const payload = {
+        title: selectedUpdate.title,
+        body: selectedUpdate.body,
+        image_url: uploaded?.image_url || selectedUpdate.image_url || null,
+      };
+      const result = creatingUpdate
+        ? await createAdminUpdate(payload)
+        : await updateAdminUpdate(selectedUpdate.id, payload);
+      const update = result.update || result;
+      setUpdates((current) => [update, ...current.filter((item) => item.id !== update.id)]);
+      setSelectedUpdate(null);
+      setCreatingUpdate(false);
+      setUpdateImageFile(null);
+      setState((current) => ({ ...current, error: '', notice: creatingUpdate ? 'Update published.' : 'Update saved.' }));
+    } catch (error) { setState((current) => ({ ...current, error: error.message })); }
+    finally { setSavingUpdate(false); }
+  };
+  const removeUpdate = async (update) => {
+    if (!window.confirm(`Remove "${update.title}" from the storefront?`)) return;
+    try {
+      await deleteAdminUpdate(update.id);
+      setUpdates((current) => current.filter((item) => item.id !== update.id));
+      if (selectedUpdate?.id === update.id) setSelectedUpdate(null);
+      setState((current) => ({ ...current, error: '', notice: 'Update removed.' }));
+    } catch (error) { setState((current) => ({ ...current, error: error.message })); }
   };
   const archiveProduct = async (product) => {
     if (!window.confirm(`Remove "${product.name}" from the storefront?`)) return;
@@ -297,7 +438,7 @@ export default function Admin() {
         </div>
       </section>
       <section className="mt-10">
-        <div className="flex items-center justify-between gap-3"><p className="label">Products</p><button className="btn-cobalt" onClick={() => { setSelected({ ...EMPTY_PRODUCT }); setCreating(true); }}>Add product</button></div>
+        <div className="flex items-center justify-between gap-3"><p className="label">Products</p><button className="btn-cobalt" onClick={() => { setSelected({ ...EMPTY_PRODUCT }); setProductImageFile(null); setCreating(true); }}>Add product</button></div>
         <div className="mt-3 overflow-x-auto border border-line">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-panel2 text-xs uppercase tracking-wider text-muted"><tr><th className="p-3">Product</th><th className="p-3">Category / sizes</th><th className="p-3">Price</th><th className="p-3">Stock state</th><th className="p-3">Details</th><th className="p-3" /></tr></thead>
@@ -320,7 +461,27 @@ export default function Admin() {
           {!products.length && !state.loading && <p className="p-4 text-sm text-muted">No products in the catalogue.</p>}
         </div>
       </section>
-      {selected && <ProductForm product={selected} creating={creating} saving={savingProduct} onChange={setSelected} onSubmit={saveProduct} onCancel={() => { setSelected(null); setCreating(false); }} />}
+      {selected && <ProductForm key={creating ? 'new-product' : selected.slug} product={selected} creating={creating} saving={savingProduct} imageFile={productImageFile} onImageFileChange={setProductImageFile} onChange={setSelected} onSubmit={saveProduct} onCancel={() => { setSelected(null); setCreating(false); setProductImageFile(null); }} />}
+      <section className="mt-12">
+        <div className="flex items-center justify-between gap-3"><p className="label">Latest updates</p><button className="btn-cobalt" onClick={() => { setSelectedUpdate({ ...EMPTY_UPDATE }); setUpdateImageFile(null); setCreatingUpdate(true); }}>Add update</button></div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {updates.map((update) => (
+            <article key={update.id} className="flex gap-4 border border-line bg-panel p-4">
+              {update.image_url && <img src={imageSource(update.image_url)} alt="" className="h-24 w-24 shrink-0 object-cover" />}
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold">{update.title}</h3>
+                <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm text-muted">{update.body}</p>
+                <div className="mt-3 flex gap-4 text-sm">
+                  <button className="text-accent underline" onClick={() => editUpdate(update)}>Edit</button>
+                  <button className="text-rose-400 underline" onClick={() => removeUpdate(update)}>Remove</button>
+                </div>
+              </div>
+            </article>
+          ))}
+          {!updates.length && <p className="text-sm text-muted md:col-span-2">No updates published yet.</p>}
+        </div>
+      </section>
+      {selectedUpdate && <UpdateForm key={creatingUpdate ? 'new-update' : selectedUpdate.id} update={selectedUpdate} creating={creatingUpdate} saving={savingUpdate} imageFile={updateImageFile} onImageFileChange={setUpdateImageFile} onChange={setSelectedUpdate} onSubmit={saveUpdate} onCancel={() => { setSelectedUpdate(null); setCreatingUpdate(false); setUpdateImageFile(null); }} />}
       <section className="mt-12">
         <p className="label">Orders &amp; live tracking updates</p>
         {state.loading ? <Loader label="Loading orders…" className="mt-4" /> : (

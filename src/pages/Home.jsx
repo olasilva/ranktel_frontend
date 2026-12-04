@@ -4,6 +4,7 @@ import { getHome } from '../api.js';
 import { naira } from '../format.js';
 import { TONES } from '../data.js';
 import Photo from '../components/Photo.jsx';
+import StoreLocationLink from '../components/StoreLocationLink.jsx';
 import Newsletter from '../components/Newsletter.jsx';
 import { Store, Heart } from '../components/Icons.jsx';
 import { useWishlist } from '../CartContext.jsx';
@@ -26,9 +27,18 @@ const PERKS = [
 export default function Home() {
   const { config } = useOutletContext();
   const [arrivals, setArrivals] = useState(null);
+  const [updates, setUpdates] = useState(null);
   const [err, setErr] = useState('');
   const wl = useWishlist();
-  const load = () => { setErr(''); getHome().then((r) => setArrivals(r.arrivals)).catch((e) => setErr(e.message)); };
+  const load = () => {
+    setErr('');
+    getHome()
+      .then((r) => {
+        setArrivals(r.arrivals);
+        setUpdates(Array.isArray(r.updates) ? r.updates : []);
+      })
+      .catch((e) => setErr(e.message));
+  };
   useEffect(load, []);
   useEffect(() => { document.title = 'Ranktel | Luxury unisex streetwear, designed in Nigeria'; }, []);
 
@@ -49,6 +59,28 @@ export default function Home() {
           <Tile img="clothes.png" name="Textured Denim Rig" price={85000} cta="Inspect unit" to="/clothing" />
           <Tile img="shopping.png" name="Chunky White Monolith" price={55000} cta="Secure size" to="/product/chunky-white-monolith" badge="Restocked" />
         </div>
+      </section>
+
+      <section className="wrap py-12" aria-labelledby="latest-updates-heading">
+        <p className="eyebrow">From Ranktel</p>
+        <h2 id="latest-updates-heading" className="display mt-3 text-3xl sm:text-4xl">Latest updates</h2>
+        {updates === null && !err && <Loader label="Loading updates…" className="justify-center py-10" />}
+        {updates === null && err && <div className="py-8 text-sm text-muted">Updates are temporarily unavailable. <button className="text-accent underline" onClick={load}>Try again</button></div>}
+        {updates?.length === 0 && <p className="py-8 text-sm text-muted">There are no new updates right now. Check back soon.</p>}
+        {!!updates?.length && (
+          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {updates.slice(0, 3).map((update) => (
+              <article key={update.id} className="border border-line bg-panel">
+                {update.image_url && <Photo img={update.image_url} alt="" className="aspect-[16/9]" />}
+                <div className="p-5">
+                  <p className="label">{new Date(update.updatedAt || update.createdAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                  <h3 className="mt-2 font-display text-lg font-bold uppercase">{update.title}</h3>
+                  <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted">{update.body}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Categories */}
@@ -107,7 +139,7 @@ export default function Home() {
             <Photo img="clothes.png" className="h-28 w-24 shrink-0" />
             <dl className="flex-1 space-y-2 text-xs">
               {[['Cut origin', 'Kurudu Atelier, Abuja'], ['Textile grade', 'Heavy Gauge 100% Cotton'], ['Unisex proportions', 'Universal Fluid Drape']].map(([k, v], i) => (
-                <div key={k} className="flex justify-between gap-3"><dt className="label !text-[9px]">{k}</dt><dd className={`text-right ${i === 2 ? 'text-accent' : ''}`}>{v}</dd></div>
+                <div key={k} className="flex justify-between gap-3"><dt className="label !text-[9px]">{k}</dt><dd className={`text-right ${i === 2 ? 'text-accent' : ''}`}>{k === 'Cut origin' ? <StoreLocationLink config={config} className="underline hover:text-white">{v}</StoreLocationLink> : v}</dd></div>
               ))}
               <Link to="/clothing" className="label !text-white underline">View full runway editorial →</Link>
             </dl>
@@ -126,8 +158,8 @@ export default function Home() {
             return (
             <div key={t} className="flex flex-col bg-ink/50 p-4">
               <span className={i === 1 ? 'text-accent' : 'text-lav'}><Store /></span>
-              <h3 className="mt-3 text-xs font-bold uppercase tracking-wider">{title}</h3>
-              <p className="mt-2 flex-1 text-xs leading-relaxed text-muted">{description}</p>
+              <h3 className="mt-3 text-xs font-bold uppercase tracking-wider">{i === 0 ? <StoreLocationLink config={config} className="hover:text-accent">{title}</StoreLocationLink> : title}</h3>
+              <p className="mt-2 flex-1 text-xs leading-relaxed text-muted">{i === 0 ? <>Visit our <StoreLocationLink config={config} className="underline hover:text-white">Kurudu, Abuja hub</StoreLocationLink> to inspect, try on, and collect your order directly.</> : description}</p>
               <p className={`mt-3 text-[9px] font-bold uppercase tracking-[0.16em] ${tone}`}>{label}</p>
             </div>
             );

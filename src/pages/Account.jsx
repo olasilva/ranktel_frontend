@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { getMyOrders, getReferral } from '../api.js';
 import { naira } from '../format.js';
 import Loader from '../components/Loader.jsx';
 import CopyTrackingCode from '../components/CopyTrackingCode.jsx';
+import StoreLocationLink from '../components/StoreLocationLink.jsx';
 
 const TRACKING_REFRESH_MS = 30000;
 
@@ -29,7 +30,7 @@ const trackingProgress = {
   completed: 4,
 };
 
-function OrderTracker({ order }) {
+function OrderTracker({ order, config }) {
   const isCancelled = order.status === 'cancelled';
   const progressIndex = trackingProgress[order.status] ?? -1;
   const tracking = order.tracking || {};
@@ -77,7 +78,7 @@ function OrderTracker({ order }) {
         </ol>
       )}
       {order.status === 'awaiting_store_payment' && (
-        <p className="mt-5 text-sm text-muted">Your Kurudu pickup order is reserved for 48 hours while awaiting payment at the store.</p>
+        <p className="mt-5 text-sm text-muted">Your <StoreLocationLink config={config} className="underline hover:text-white">Kurudu pickup</StoreLocationLink> order is reserved for 48 hours while awaiting payment at the store.</p>
       )}
 
       <div className="mt-6 grid gap-3 border-t border-line pt-4 text-xs text-muted sm:grid-cols-2">
@@ -109,6 +110,7 @@ function OrderTracker({ order }) {
 
 export default function Account() {
   const { user, signOut } = useAuth();
+  const { config } = useOutletContext();
   const [orders, setOrders] = useState([]);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [referral, setReferral] = useState(null);
@@ -178,7 +180,7 @@ export default function Account() {
                   </button>
                 ))}
               </div>
-              {selectedOrder && <OrderTracker order={selectedOrder} />}
+              {selectedOrder && <OrderTracker order={selectedOrder} config={config} />}
               {selectedOrder?.items?.length > 0 && <p className="mt-4 text-xs text-muted">{selectedOrder.items.map((item) => `${item.name} × ${item.qty}`).join(', ')}</p>}
               {hasActiveOrders && <p className="mt-3 text-xs text-muted">Tracking refreshes automatically every 30 seconds while your order is active.</p>}
             </>

@@ -2,14 +2,20 @@ const TOKEN_KEY = 'ranktel-auth-token';
 
 async function req(path, opts) {
   const token = localStorage.getItem(TOKEN_KEY);
+  const rawBody = (typeof FormData !== 'undefined' && opts?.body instanceof FormData)
+    || (typeof Blob !== 'undefined' && opts?.body instanceof Blob);
   const headers = {
-    ...(opts?.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(opts?.body && !rawBody ? { 'Content-Type': 'application/json' } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...opts?.headers,
   };
   const res = await fetch(`/api${path}`, { ...opts, headers });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+  if (!res.ok) {
+    const error = new Error(data.error || data.message || 'Something went wrong. Please try again.');
+    error.status = res.status;
+    throw error;
+  }
   return data;
 }
 
@@ -32,6 +38,11 @@ export const getMe = () => req('/auth/me');
 export const authTokenKey = TOKEN_KEY;
 export const getAdminProducts = () => adminReq('/admin/products');
 export const createAdminProduct = (body) => adminPost('/admin/products', body);
+export const getAdminUpdates = () => adminReq('/admin/updates');
+export const createAdminUpdate = (body) => adminPost('/admin/updates', body);
+export const updateAdminUpdate = (id, body) => adminReq(`/admin/updates/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) });
+export const deleteAdminUpdate = (id) => adminReq(`/admin/updates/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const uploadAdminImage = (file) => adminReq('/admin/uploads', { method: 'POST', body: file, headers: { 'Content-Type': file.type } });
 export const getAdminOrders = () => adminReq('/admin/orders');
 export const updateAdminProduct = (slug, body) => adminReq(`/admin/products/${encodeURIComponent(slug)}`, { method: 'PATCH', body: JSON.stringify(body) });
 export const deleteAdminProduct = (slug) => adminReq(`/admin/products/${encodeURIComponent(slug)}`, { method: 'DELETE' });
