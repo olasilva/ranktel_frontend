@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { STORE_PICKUP_ADDRESS } from '../api.js';
 import StoreLocationLink from './StoreLocationLink.jsx';
 
 const cols = [
@@ -15,7 +16,7 @@ export default function Footer({ config }) {
         ))}
         <div>
           <h4 className="label mb-4">Verification &amp; origin</h4>
-          <div className="bg-ink/40 p-4"><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent">Kurudu store pickup</p><p className="mt-1 text-xs text-muted"><StoreLocationLink config={config} className="underline hover:text-white">Flagship physical collection available daily at Kurudu, Abuja FCT.</StoreLocationLink></p></div>
+          <div className="bg-ink/40 p-4"><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent">Kurudu store pickup</p><p className="mt-1 text-xs text-muted"><StoreLocationLink config={config} className="underline hover:text-white">{config?.pickup || STORE_PICKUP_ADDRESS}</StoreLocationLink></p></div>
           <p className="mt-3 flex flex-wrap gap-2">{(config?.paystack ? ['Paystack', 'Mastercard', 'Visa', 'Verve'] : ['Pay at Store']).map((b) => <span key={b} className="border border-line px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-neutral-300">{b}</span>)}</p>
         </div>
       </div>

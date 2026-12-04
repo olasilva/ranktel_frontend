@@ -1,4 +1,6 @@
 const TOKEN_KEY = 'ranktel-auth-token';
+export const STORE_PICKUP_ADDRESS = 'Shop 12, Muneerat Plaza, Nyanya-Karshi Road, Kurudu';
+export const STORE_PICKUP_MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(STORE_PICKUP_ADDRESS)}`;
 
 async function req(path, opts) {
   const token = localStorage.getItem(TOKEN_KEY);
@@ -22,7 +24,10 @@ async function req(path, opts) {
 const post = (path, body) => req(path, { method: 'POST', body: JSON.stringify(body) });
 const adminReq = (path, opts = {}) => req(path, { ...opts, headers: { 'x-admin-key': sessionStorage.getItem('ranktel-admin-key') || '', ...opts.headers } });
 const adminPost = (path, body) => adminReq(path, { method: 'POST', body: JSON.stringify(body) });
-export const getConfig = () => req('/config');
+export const getConfig = async () => {
+  const config = await req('/config');
+  return { ...config, pickup: STORE_PICKUP_ADDRESS, pickupMapUrl: STORE_PICKUP_MAP_URL };
+};
 export const getHome = () => req('/home');
 export const getUpdates = () => req('/updates');
 export const getCatalog = (params) => req(`/catalog?${new URLSearchParams(params)}`);

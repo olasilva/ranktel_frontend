@@ -1,8 +1,8 @@
-const FALLBACK_MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Kurudu, Abuja FCT')}`;
+import { STORE_PICKUP_MAP_URL } from '../api.js';
 
 export default function StoreLocationLink({ config, children, className = '' }) {
   return (
-    <a href={config?.pickupMapUrl || FALLBACK_MAP_URL} target="_blank" rel="noopener noreferrer" className={className}>
+    <a href={config?.pickupMapUrl || STORE_PICKUP_MAP_URL} target="_blank" rel="noopener noreferrer" className={className}>
       {children}
     </a>
   );
