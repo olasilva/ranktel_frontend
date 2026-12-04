@@ -247,6 +247,7 @@ export default function Admin() {
   const [key, setKey] = useState(() => sessionStorage.getItem('ranktel-admin-key') || '');
   const [products, setProducts] = useState([]);
   const [updates, setUpdates] = useState([]);
+  const [updatesError, setUpdatesError] = useState('');
   const [orders, setOrders] = useState([]);
   const [selected, setSelected] = useState(null);
   const [selectedUpdate, setSelectedUpdate] = useState(null);
@@ -263,25 +264,37 @@ export default function Admin() {
   const load = async () => {
     sessionStorage.setItem('ranktel-admin-key', key);
     setState({ loading: true, error: '', notice: '' });
-    try {
-      const [productData, orderData, updateData] = await Promise.all([getAdminProducts(), getAdminOrders(), getAdminUpdates()]);
-      const productList = Array.isArray(productData) ? productData : productData.products;
-      const orderList = Array.isArray(orderData) ? orderData : orderData.orders;
-      const updateList = Array.isArray(updateData) ? updateData : updateData.updates;
-      if (!Array.isArray(productList) || !Array.isArray(orderList) || !Array.isArray(updateList)) {
-        throw new Error('The admin API returned an unexpected products, orders, or updates response.');
-      }
-      setProducts(productList);
-      setOrders(orderList);
-      setUpdates(updateList);
-      setState({ loading: false, error: '', notice: '' });
-    } catch (error) {
-      if (error.status === 401 || error.status === 403 || error.message === 'Unauthorized') {
-        sessionStorage.removeItem('ranktel-admin-key');
-        setKey('');
-      }
-      setState({ loading: false, error: error.message, notice: '' });
+    setUpdatesError('');
+    const [productResult, orderResult, updateResult] = await Promise.allSettled([
+      getAdminProducts(), getAdminOrders(), getAdminUpdates(),
+    ]);
+    const productData = productResult.status === 'fulfilled' ? productResult.value : null;
+    const orderData = orderResult.status === 'fulfilled' ? orderResult.value : null;
+    const updateData = updateResult.status === 'fulfilled' ? updateResult.value : null;
+    const productList = Array.isArray(productData) ? productData : productData?.products;
+    const orderList = Array.isArray(orderData) ? orderData : orderData?.orders;
+    const updateList = Array.isArray(updateData) ? updateData : updateData?.updates;
+    const productError = productResult.status === 'rejected'
+      ? `Products: ${productResult.reason.message}`
+      : Array.isArray(productList) ? '' : 'Products: the admin API returned an unexpected response.';
+    const orderError = orderResult.status === 'rejected'
+      ? `Orders: ${orderResult.reason.message}`
+      : Array.isArray(orderList) ? '' : 'Orders: the admin API returned an unexpected response.';
+    const updateError = updateResult.status === 'rejected'
+      ? updateResult.reason.message
+      : Array.isArray(updateList) ? '' : 'The admin API returned an unexpected updates response.';
+    if (Array.isArray(productList)) setProducts(productList);
+    if (Array.isArray(orderList)) setOrders(orderList);
+    if (Array.isArray(updateList)) setUpdates(updateList);
+    setUpdatesError(updateError);
+    const authFailure = [productResult, orderResult, updateResult].some((result) => (
+      result.status === 'rejected' && [401, 403].includes(result.reason.status)
+    ));
+    if (authFailure) {
+      sessionStorage.removeItem('ranktel-admin-key');
+      setKey('');
     }
+    setState({ loading: false, error: [productError, orderError].filter(Boolean).join(' '), notice: '' });
   };
   useEffect(() => { if (key) load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -340,6 +353,7 @@ export default function Admin() {
         : await updateAdminUpdate(selectedUpdate.id, payload);
       const update = result.update || result;
       setUpdates((current) => [update, ...current.filter((item) => item.id !== update.id)]);
+      setUpdatesError('');
       setSelectedUpdate(null);
       setCreatingUpdate(false);
       setUpdateImageFile(null);
@@ -352,6 +366,7 @@ export default function Admin() {
     try {
       await deleteAdminUpdate(update.id);
       setUpdates((current) => current.filter((item) => item.id !== update.id));
+      setUpdatesError('');
       if (selectedUpdate?.id === update.id) setSelectedUpdate(null);
       setState((current) => ({ ...current, error: '', notice: 'Update removed.' }));
     } catch (error) { setState((current) => ({ ...current, error: error.message })); }
@@ -464,6 +479,7 @@ export default function Admin() {
       {selected && <ProductForm key={creating ? 'new-product' : selected.slug} product={selected} creating={creating} saving={savingProduct} imageFile={productImageFile} onImageFileChange={setProductImageFile} onChange={setSelected} onSubmit={saveProduct} onCancel={() => { setSelected(null); setCreating(false); setProductImageFile(null); }} />}
       <section className="mt-12">
         <div className="flex items-center justify-between gap-3"><p className="label">Latest updates</p><button className="btn-cobalt" onClick={() => { setSelectedUpdate({ ...EMPTY_UPDATE }); setUpdateImageFile(null); setCreatingUpdate(true); }}>Add update</button></div>
+        {updatesError && <p role="alert" className="mt-3 text-sm text-rose-400">Updates could not be loaded: {updatesError}</p>}
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {updates.map((update) => (
             <article key={update.id} className="flex gap-4 border border-line bg-panel p-4">
@@ -478,7 +494,7 @@ export default function Admin() {
               </div>
             </article>
           ))}
-          {!updates.length && <p className="text-sm text-muted md:col-span-2">No updates published yet.</p>}
+          {!updates.length && !updatesError && <p className="text-sm text-muted md:col-span-2">No updates published yet.</p>}
         </div>
       </section>
       {selectedUpdate && <UpdateForm key={creatingUpdate ? 'new-update' : selectedUpdate.id} update={selectedUpdate} creating={creatingUpdate} saving={savingUpdate} imageFile={updateImageFile} onImageFileChange={setUpdateImageFile} onChange={setSelectedUpdate} onSubmit={saveUpdate} onCancel={() => { setSelectedUpdate(null); setCreatingUpdate(false); setUpdateImageFile(null); }} />}

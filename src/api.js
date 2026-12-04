@@ -24,6 +24,7 @@ const adminReq = (path, opts = {}) => req(path, { ...opts, headers: { 'x-admin-k
 const adminPost = (path, body) => adminReq(path, { method: 'POST', body: JSON.stringify(body) });
 export const getConfig = () => req('/config');
 export const getHome = () => req('/home');
+export const getUpdates = () => req('/updates');
 export const getCatalog = (params) => req(`/catalog?${new URLSearchParams(params)}`);
 export const getProduct = (slug) => req(`/products/${encodeURIComponent(slug)}`);
 export const createOrder = (body) => post('/orders', body);

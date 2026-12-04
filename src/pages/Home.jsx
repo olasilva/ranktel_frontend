@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { getHome } from '../api.js';
+import { getCatalog, getHome, getUpdates } from '../api.js';
 import { naira } from '../format.js';
 import { TONES } from '../data.js';
 import Photo from '../components/Photo.jsx';
@@ -28,18 +28,43 @@ export default function Home() {
   const { config } = useOutletContext();
   const [arrivals, setArrivals] = useState(null);
   const [updates, setUpdates] = useState(null);
-  const [err, setErr] = useState('');
+  const [arrivalsError, setArrivalsError] = useState('');
+  const [updatesError, setUpdatesError] = useState('');
+  const [homeNotice, setHomeNotice] = useState('');
   const wl = useWishlist();
-  const load = () => {
-    setErr('');
-    getHome()
-      .then((r) => {
-        setArrivals(r.arrivals);
-        setUpdates(Array.isArray(r.updates) ? r.updates : []);
-      })
-      .catch((e) => setErr(e.message));
+  const load = async () => {
+    setArrivals(null);
+    setUpdates(null);
+    setArrivalsError('');
+    setUpdatesError('');
+    setHomeNotice('');
+    try {
+      const result = await getHome();
+      if (!Array.isArray(result.arrivals)) throw new Error('The home API returned an unexpected arrivals response.');
+      setArrivals(result.arrivals);
+      if (Array.isArray(result.updates)) setUpdates(result.updates);
+      else {
+        const updateResult = await getUpdates();
+        if (!Array.isArray(updateResult.updates)) throw new Error('The updates API returned an unexpected response.');
+        setUpdates(updateResult.updates);
+      }
+    } catch (homeError) {
+      setHomeNotice('Home highlights are unavailable; showing the latest clothing instead.');
+      const [catalogResult, updateResult] = await Promise.allSettled([
+        getCatalog({ category: 'clothing', sort: 'newest', page: 1, limit: 4 }),
+        getUpdates(),
+      ]);
+      if (catalogResult.status === 'fulfilled' && Array.isArray(catalogResult.value.items)) setArrivals(catalogResult.value.items);
+      else if (catalogResult.status === 'fulfilled') setArrivalsError('The catalogue API returned an unexpected response.');
+      else setArrivalsError(catalogResult.reason.message || homeError.message);
+      if (updateResult.status === 'fulfilled' && Array.isArray(updateResult.value.updates)) setUpdates(updateResult.value.updates);
+      else {
+        setUpdates([]);
+        setUpdatesError(updateResult.status === 'rejected' ? updateResult.reason.message : 'The updates response was unexpected.');
+      }
+    }
   };
-  useEffect(load, []);
+  useEffect(() => { load(); }, []);
   useEffect(() => { document.title = 'Ranktel | Luxury unisex streetwear, designed in Nigeria'; }, []);
 
   return (
@@ -64,9 +89,9 @@ export default function Home() {
       <section className="wrap py-12" aria-labelledby="latest-updates-heading">
         <p className="eyebrow">From Ranktel</p>
         <h2 id="latest-updates-heading" className="display mt-3 text-3xl sm:text-4xl">Latest updates</h2>
-        {updates === null && !err && <Loader label="Loading updates…" className="justify-center py-10" />}
-        {updates === null && err && <div className="py-8 text-sm text-muted">Updates are temporarily unavailable. <button className="text-accent underline" onClick={load}>Try again</button></div>}
-        {updates?.length === 0 && <p className="py-8 text-sm text-muted">There are no new updates right now. Check back soon.</p>}
+        {updates === null && <Loader label="Loading updates…" className="justify-center py-10" />}
+        {updatesError && <div role="status" className="py-8 text-sm text-muted">Updates are temporarily unavailable: {updatesError} <button className="text-accent underline" onClick={load}>Try again</button></div>}
+        {updates?.length === 0 && !updatesError && <p className="py-8 text-sm text-muted">There are no new updates right now. Check back soon.</p>}
         {!!updates?.length && (
           <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {updates.slice(0, 3).map((update) => (
@@ -103,8 +128,9 @@ export default function Home() {
       <section className="wrap py-10">
         <p className="eyebrow">Limited release archive</p>
         <h2 className="display mt-3 text-3xl sm:text-4xl">New arrivals</h2>
-        {err && <div className="py-12 text-center"><p className="text-muted">{err}</p><button className="btn-line mt-3" onClick={load}>Try again</button></div>}
-        {!arrivals && !err && <Loader label="Loading arrivals…" className="justify-center py-12" />}
+        {homeNotice && <p role="status" className="mt-4 text-sm text-muted">{homeNotice}</p>}
+        {arrivalsError && <div className="py-12 text-center"><p className="text-muted">{arrivalsError}</p><button className="btn-line mt-3" onClick={load}>Try again</button></div>}
+        {!arrivals && !arrivalsError && <Loader label="Loading arrivals…" className="justify-center py-12" />}
         {arrivals && (
           <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {arrivals.map((a) => (
