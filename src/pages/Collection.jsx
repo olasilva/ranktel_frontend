@@ -49,9 +49,9 @@ export default function Collection({ category }) {
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/20" />
         <div className="wrap relative flex min-h-[350px] flex-col justify-end pb-12 pt-28 sm:min-h-[460px] sm:pb-16">
           <nav aria-label="Breadcrumb" className="label flex flex-wrap gap-2"><Link to="/" className="hover:text-white">Home</Link><span>/</span><span>{meta.crumb}</span><span>/</span><span className="text-accent">{subLabel}</span></nav>
-          <div className="mt-5 flex items-center gap-2"><span className="h-2 w-2 bg-accent" /><p className="eyebrow">Curated collection // Ranktel atelier</p></div>
+          <div className="mt-5 flex items-center gap-2"><span className="h-2 w-2 bg-accent" /><p className="eyebrow">Curated collection // Ranktel</p></div>
           <h1 className="display mt-4 max-w-4xl text-5xl sm:text-7xl">{meta.title}</h1>
-          <p className="mt-5 max-w-xl text-sm leading-7 text-muted">Engineered silhouettes, carry systems, and daily artifacts selected for the Lagos nocturne.</p>
+          <p className="mt-5 max-w-xl text-sm leading-7 text-muted">Explore clothing, footwear, bags, and accessories sourced from multiple markets, including China.</p>
         </div>
       </section>
 

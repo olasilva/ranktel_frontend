@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useCart } from '../CartContext.jsx';
-import { createOrder } from '../api.js';
+import { createOrder, STORE_PICKUP_ADDRESS } from '../api.js';
 import { naira } from '../format.js';
 import { FREE_DELIVERY_THRESHOLD } from '../data.js';
 import StoreLocationLink from '../components/StoreLocationLink.jsx';
@@ -35,7 +35,8 @@ export default function Checkout() {
   const freeDeliveryThreshold = config?.freeDeliveryThreshold ?? FREE_DELIVERY_THRESHOLD;
   const fee = delivery === 'ship' && cart.subtotal < freeDeliveryThreshold ? config?.shippingFee || 0 : 0;
   const total = cart.subtotal + fee;
-  const paymentReady = Boolean(config) && (payment === 'paystack' ? config.paystack : payment === 'store' && delivery === 'pickup');
+  const shippingReady = delivery === 'pickup' || config?.internationalShippingEnabled === true;
+  const paymentReady = Boolean(config) && shippingReady && (payment === 'paystack' ? config.paystack : payment === 'store' && delivery === 'pickup');
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
   async function submit(event) {
     event.preventDefault();
@@ -63,9 +64,11 @@ export default function Checkout() {
         </div>
         <fieldset className="mt-8 space-y-3"><legend className="label mb-3">Delivery method</legend>
           <Choice checked={delivery === 'pickup'} onChange={() => setDelivery('pickup')} title="Kurudu flagship pickup" sub="Complimentary • ready in 2 hours" />
+          <p className="ml-8 text-xs text-muted">Pickup address: <StoreLocationLink config={config} className="text-accent underline">{config?.pickup || STORE_PICKUP_ADDRESS}</StoreLocationLink></p>
           <StoreLocationLink config={config} className="ml-8 text-xs text-accent underline">View pickup location on map ↗</StoreLocationLink>
-          <Choice checked={delivery === 'ship'} onChange={() => setDelivery('ship')} title="Express nationwide dispatch" sub={cart.subtotal >= freeDeliveryThreshold ? 'Complimentary delivery' : config?.shippingFee ? naira(config.shippingFee) : 'Calculated by hub'} />
+          <Choice checked={delivery === 'ship'} onChange={() => setDelivery('ship')} title="International shipping from China" sub="Destination rates and delivery times are being finalized." disabled={!config?.internationalShippingEnabled} />
         </fieldset>
+        {config && !config.internationalShippingEnabled && <p role="status" className="mt-4 text-sm text-muted">International checkout is temporarily unavailable while destination shipping rates, delivery times, and customs terms are confirmed.</p>}
         {delivery === 'ship' && <div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="label sm:col-span-2">Address<input required className="field mt-2" value={form.address} onChange={set('address')} autoComplete="street-address" /></label><label className="label">City<input required className="field mt-2" value={form.city} onChange={set('city')} /></label></div>}
         <fieldset className="mt-8 space-y-3"><legend className="label mb-3">Payment method</legend>
           <Choice checked={payment === 'paystack'} onChange={() => setPayment('paystack')} title="Pay online with Paystack" sub="Card, bank transfer, or USSD" disabled={!config?.paystack} />

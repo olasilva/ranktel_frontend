@@ -19,9 +19,9 @@ const CATS = [
 ];
 const PERKS = [
   ['Store pickup in Kurudu', 'Visit our Kurudu, Abuja hub to inspect, try on, and collect your order directly.', 'Pay at store available', 'text-cobalt'],
-  ['48-hr hold guarantee', 'Reserve rare drop pieces online without pre-paying. We hold your size for 48 hours.', 'Zero cancellation fee', 'text-accent'],
-  ['Instant Paystack pay', 'Encrypted cards, bank transfers, USSD, and Apple Pay processed seamlessly.', '100% fraud protected', 'text-neutral-300'],
-  ['Nationwide express', 'Same-day Abuja delivery; 24–48 hours to Lagos, Port Harcourt, and Kano.', 'Live tracking SMS', 'text-neutral-300'],
+  ['48-hr hold guarantee', 'Reserve rare drop pieces online without pre-paying. We hold your size for 48 hours.', '48-hour reservation', 'text-accent'],
+  ['Instant Paystack pay', 'Pay online with cards, bank transfers, or USSD where available through Paystack.', 'Paystack checkout', 'text-neutral-300'],
+  ['Global sourcing', 'Ranktel curates products sourced from multiple markets, including China.', 'Selected for everyone', 'text-neutral-300'],
 ];
 
 export default function Home() {
@@ -65,7 +65,7 @@ export default function Home() {
     }
   };
   useEffect(() => { load(); }, []);
-  useEffect(() => { document.title = 'Ranktel | Luxury unisex streetwear, designed in Nigeria'; }, []);
+  useEffect(() => { document.title = 'Ranktel | Globally sourced, curated for everyone'; }, []);
 
   return (
     <main>
@@ -74,9 +74,9 @@ export default function Home() {
         <Photo img="shopping.png" alt="Ranktel footwear season drop" className="reveal-left min-h-[420px] lg:min-h-[520px]">
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
           <div className="relative flex h-full min-h-[420px] flex-col justify-end p-6 sm:p-10 lg:min-h-[520px]">
-            <p className="label fade-in stagger-1 !text-accent">Lagos nocturnal • Fluid architecture</p>
+            <p className="label fade-in stagger-1 !text-accent">Global sourcing • Unisex style</p>
             <h1 className="display reveal-up stagger-2 mt-3 text-5xl sm:text-7xl">Wear<br />it<br /><span className="text-accent">your<br />way</span></h1>
-            <p className="reveal-up stagger-3 mt-4 max-w-sm text-sm text-neutral-300">New season drops engineered for effortless presence, tectonic balance, and fluid street luxury.</p>
+            <p className="reveal-up stagger-3 mt-4 max-w-sm text-sm text-neutral-300">New season selections curated for effortless presence, versatile fit, and everyday style.</p>
             <div className="reveal-up stagger-4 mt-6 flex flex-wrap gap-3"><Link to="/clothing" className="btn-cobalt">Shop new arrivals →</Link><Link to="/sale" className="btn-line">Explore archive</Link></div>
           </div>
         </Photo>
@@ -159,13 +159,13 @@ export default function Home() {
         <Photo img="clothes.png" alt="Ranktel campaign" className="min-h-[420px]" />
         <div className="flex flex-col justify-center">
           <p className="eyebrow flex items-center gap-2"><i className="inline-block h-px w-6 bg-accent" />Manifesto 2026</p>
-          <h2 className="display mt-4 text-3xl sm:text-5xl">“Designed in Nigeria.<br /><span className="text-accent">Cut for everyone.</span>”</h2>
-          <p className="mt-5 max-w-md text-sm leading-relaxed text-muted">Ranktel exists at the intersection of Abuja’s planned monumental geometry and Lagos’ relentless nocturnal velocity. Every seam, pleat, and closure is engineered unisex—proportioned to drape naturally on all forms without gendered compromise.</p>
+          <h2 className="display mt-4 text-3xl sm:text-5xl">“Sourced across markets.<br /><span className="text-accent">Curated for everyone.</span>”</h2>
+          <p className="mt-5 max-w-md text-sm leading-relaxed text-muted">Ranktel brings together products sourced from multiple markets, including China, with a focus on versatile unisex style for everyday wear.</p>
           <div className="mt-7 flex gap-4 bg-panel p-4">
             <Photo img="clothes.png" className="h-28 w-24 shrink-0" />
             <dl className="flex-1 space-y-2 text-xs">
-              {[['Cut origin', 'Kurudu Atelier, Abuja'], ['Textile grade', 'Heavy Gauge 100% Cotton'], ['Unisex proportions', 'Universal Fluid Drape']].map(([k, v], i) => (
-                <div key={k} className="flex justify-between gap-3"><dt className="label !text-[9px]">{k}</dt><dd className={`text-right ${i === 2 ? 'text-accent' : ''}`}>{k === 'Cut origin' ? <StoreLocationLink config={config} className="underline hover:text-white">{v}</StoreLocationLink> : v}</dd></div>
+              {[['Sourcing', 'Multiple markets, including China'], ['Collection', 'Clothing, footwear & accessories'], ['Style focus', 'Unisex pieces']].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3"><dt className="label !text-[9px]">{k}</dt><dd className="text-right">{v}</dd></div>
               ))}
               <Link to="/clothing" className="label !text-white underline">View full runway editorial →</Link>
             </dl>

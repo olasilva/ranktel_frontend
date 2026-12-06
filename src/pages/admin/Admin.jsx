@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { naira } from '../../format.js';
 import Loader from '../../components/Loader.jsx';
 import CopyTrackingCode from '../../components/CopyTrackingCode.jsx';
+import { STORE_POLICY_DRAFT } from '../../storeInfo.js';
 import {
   confirmStorePayment, createAdminProduct, createAdminUpdate, deleteAdminProduct, deleteAdminUpdate,
   getAdminOrders, getAdminProducts, getAdminUpdates, sendAdminMessage, updateAdminOrderStatus,
@@ -439,6 +440,7 @@ export default function Admin() {
         <div className="flex flex-wrap gap-2">
           <a className="btn-line" href={`${INVENTORY_APP_URL}/admin`} target="_blank" rel="noreferrer">Open inventory admin</a>
           <a className="btn-line" href={`${INVENTORY_APP_URL}/staff`} target="_blank" rel="noreferrer">Open staff orders</a>
+          <button className="btn-line" onClick={load} disabled={state.loading}>{state.loading ? 'Refreshing…' : 'Refresh admin data'}</button>
           <button className="btn-line" onClick={() => { sessionStorage.removeItem('ranktel-admin-key'); setKey(''); }}>Sign out</button>
         </div>
       </div>
@@ -518,6 +520,20 @@ export default function Admin() {
         )}
       </section>
       <section className="mt-12 max-w-2xl"><p className="label">Customer outreach</p><form onSubmit={send} className="mt-3 space-y-3 border border-line bg-panel p-5"><input required type="email" className="field" placeholder="Customer email" value={message.email} onChange={(e) => setMessage({ ...message, email: e.target.value })} /><input required className="field" placeholder="Subject" value={message.subject} onChange={(e) => setMessage({ ...message, subject: e.target.value })} /><textarea required rows="5" className="field" placeholder="Message" value={message.body} onChange={(e) => setMessage({ ...message, body: e.target.value })} /><button className="btn-cobalt">Reach out to customer</button></form></section>
+      <section className="mt-12">
+        <p className="label">Policy drafts — admin review only</p>
+        <p className="mt-2 text-sm text-muted">These draft terms are not published to customers. Confirm the bracketed business details and approve the wording before adding public policy links.</p>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {Object.entries(STORE_POLICY_DRAFT).map(([category, policies]) => (
+            <article key={category} className="border border-line bg-panel p-4">
+              <h3 className="font-semibold capitalize">{category}</h3>
+              <ul className="mt-3 space-y-3 text-sm text-muted">
+                {policies.map((policy) => <li key={policy.title}><b className="text-neutral-200">{policy.title}</b><p className="mt-1 whitespace-pre-line">{policy.body}</p></li>)}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }

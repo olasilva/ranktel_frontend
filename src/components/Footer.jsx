@@ -4,15 +4,15 @@ import StoreLocationLink from './StoreLocationLink.jsx';
 
 const cols = [
   ['Company', ['About Ranktel', 'Stores in Kurudu Abuja', 'Careers', 'Sustainability']],
-  ['Assistance', ['Track Order', 'Shipping & Delivery', 'Returns', 'Size Guide', 'Contact Us']],
-  ['Legal', ['Privacy Policy', 'Terms of Service']],
+  ['Assistance', ['Track Order', 'FAQ', 'Shipping & Delivery', 'Returns', 'Size Guide', 'Contact Us']],
+  ['Legal', ['Privacy policy (draft)', 'Terms of service (draft)']],
 ];
 export default function Footer({ config }) {
   return (
     <footer className="bg-foot pb-8 pt-14">
       <div className="wrap grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
         {cols.map(([h, links]) => (
-          <div key={h}><h4 className="label mb-4">{h}</h4><ul className="space-y-2.5 text-sm text-neutral-300">{links.map((l) => <li key={l}>{l === 'Track Order' ? <Link to="/account" className="hover:text-white">{l}</Link> : l === 'Stores in Kurudu Abuja' ? <StoreLocationLink config={config} className="hover:text-white">{l}</StoreLocationLink> : <a href="/" className="hover:text-white">{l}</a>}</li>)}</ul></div>
+          <div key={h}><h4 className="label mb-4">{h}</h4><ul className="space-y-2.5 text-sm text-neutral-300">{links.map((l) => <li key={l}>{l === 'Track Order' ? <Link to="/account" className="hover:text-white">{l}</Link> : l === 'FAQ' ? <Link to="/faq" className="hover:text-white">{l}</Link> : l === 'Stores in Kurudu Abuja' ? <StoreLocationLink config={config} className="hover:text-white">{l}</StoreLocationLink> : l.endsWith('(draft)') ? <span className="text-muted">{l}</span> : <a href="/" className="hover:text-white">{l}</a>}</li>)}</ul></div>
         ))}
         <div>
           <h4 className="label mb-4">Verification &amp; origin</h4>

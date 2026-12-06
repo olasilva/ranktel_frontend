@@ -14,7 +14,8 @@ async function req(path, opts) {
   const res = await fetch(`/api${path}`, { ...opts, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const error = new Error(data.error || data.message || 'Something went wrong. Please try again.');
+    const message = data.error || data.message || `Request failed for /api${path}.`;
+    const error = new Error(`${message} (HTTP ${res.status})`);
     error.status = res.status;
     throw error;
   }
@@ -48,7 +49,11 @@ export const getAdminUpdates = () => adminReq('/admin/updates');
 export const createAdminUpdate = (body) => adminPost('/admin/updates', body);
 export const updateAdminUpdate = (id, body) => adminReq(`/admin/updates/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) });
 export const deleteAdminUpdate = (id) => adminReq(`/admin/updates/${encodeURIComponent(id)}`, { method: 'DELETE' });
-export const uploadAdminImage = (file) => adminReq('/admin/uploads', { method: 'POST', body: file, headers: { 'Content-Type': file.type } });
+export const uploadAdminImage = (file) => {
+  const body = new FormData();
+  body.append('image', file, file.name);
+  return adminReq('/admin/uploads', { method: 'POST', body });
+};
 export const getAdminOrders = () => adminReq('/admin/orders');
 export const updateAdminProduct = (slug, body) => adminReq(`/admin/products/${encodeURIComponent(slug)}`, { method: 'PATCH', body: JSON.stringify(body) });
 export const deleteAdminProduct = (slug) => adminReq(`/admin/products/${encodeURIComponent(slug)}`, { method: 'DELETE' });

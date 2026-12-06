@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../CartContext.jsx';
-import { createOrder } from '../api.js';
+import { createOrder, STORE_PICKUP_ADDRESS } from '../api.js';
 import { naira } from '../format.js';
 import { FREE_DELIVERY_THRESHOLD } from '../data.js';
 import Photo from './Photo.jsx';
@@ -45,7 +45,8 @@ export default function BagDrawer({ open, onClose, config, configError }) {
   const freeDeliveryThreshold = config?.freeDeliveryThreshold ?? FREE_DELIVERY_THRESHOLD;
   const fee = delivery === 'ship' && cart.subtotal < freeDeliveryThreshold ? config?.shippingFee || 0 : 0;
   const total = cart.subtotal + fee;
-  const paymentReady = Boolean(config) && (payment === 'paystack' ? config.paystack : payment === 'store' && delivery === 'pickup');
+  const shippingReady = delivery === 'pickup' || config?.internationalShippingEnabled === true;
+  const paymentReady = Boolean(config) && shippingReady && (payment === 'paystack' ? config.paystack : payment === 'store' && delivery === 'pickup');
   if (!open) return null;
 
   const close = () => { onClose(); if (step === 'done') setStep('bag'); };
@@ -135,9 +136,11 @@ export default function BagDrawer({ open, onClose, config, configError }) {
               </div>
               <fieldset className="space-y-2"><legend className="label mb-2">Delivery</legend>
                 <Choice checked={delivery === 'pickup'} onChange={() => pickDelivery('pickup')} title="Pickup at Kurudu, Abuja" sub="Free • ready in 2 hours" />
+                <p className="ml-8 text-xs text-muted">Pickup address: <StoreLocationLink config={config} className="text-accent underline">{config?.pickup || STORE_PICKUP_ADDRESS}</StoreLocationLink></p>
                 <StoreLocationLink config={config} className="ml-8 text-xs text-accent underline">View pickup location on map ↗</StoreLocationLink>
-                <Choice checked={delivery === 'ship'} onChange={() => pickDelivery('ship')} title="Ship from Lagos Hub" sub={`${cart.subtotal >= freeDeliveryThreshold || !config?.shippingFee ? 'Free' : naira(config.shippingFee)} • ships within 24 hours`} />
+                <Choice checked={delivery === 'ship'} onChange={() => pickDelivery('ship')} title="International shipping from China" sub="Destination rates and delivery times are being finalized." disabled={!config?.internationalShippingEnabled} />
               </fieldset>
+              {config && !config.internationalShippingEnabled && <p role="status" className="text-sm text-muted">International checkout is temporarily unavailable while destination shipping rates, delivery times, and customs terms are confirmed.</p>}
               {delivery === 'ship' && (
                 <div className="space-y-3">
                   <input required className="field" placeholder="Delivery address" autoComplete="street-address" value={f.address} onChange={set('address')} aria-label="Delivery address" />

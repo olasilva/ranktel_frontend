@@ -11,6 +11,7 @@ import Checkout from './pages/Checkout.jsx';
 import OrderConfirmed from './pages/OrderConfirmed.jsx';
 import Favorites from './pages/Favorites.jsx';
 import NewArrivals from './pages/NewArrivals.jsx';
+import FAQ from './pages/FAQ.jsx';
 import { useAuth } from './AuthContext.jsx';
 
 const NotFound = () => (
@@ -29,6 +30,7 @@ export default function App() {
         {['clothing', 'shoes', 'bags', 'accessories', 'sale'].map((c) => <Route key={c} path={c} element={<Collection key={c} category={c} />} />)}
         <Route path="product/:slug" element={<Product />} />
         <Route path="new-arrivals" element={<NewArrivals />} />
+        <Route path="faq" element={<FAQ />} />
         <Route path="bag" element={<Bag />} />
         <Route path="checkout" element={<Checkout />} />
         <Route path="order-confirmed" element={<OrderConfirmed />} />

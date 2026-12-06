@@ -1,21 +1,19 @@
 import { Link, useOutletContext } from 'react-router-dom';
 import { useCart } from '../CartContext.jsx';
 import { naira } from '../format.js';
-import { FREE_DELIVERY_THRESHOLD } from '../data.js';
+import { STORE_PICKUP_ADDRESS } from '../api.js';
 import Photo from '../components/Photo.jsx';
+import StoreLocationLink from '../components/StoreLocationLink.jsx';
 
 export default function Bag() {
   const cart = useCart();
   const { config } = useOutletContext();
-  const freeDeliveryThreshold = config?.freeDeliveryThreshold ?? FREE_DELIVERY_THRESHOLD;
-  const remaining = Math.max(0, freeDeliveryThreshold - cart.subtotal);
-  const progress = Math.min(100, (cart.subtotal / freeDeliveryThreshold) * 100);
 
   return (
     <main className="wrap py-12 sm:py-16">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="eyebrow">Order bag // Lagos 04</p>
+          <p className="eyebrow">Order bag // Ranktel</p>
           <h1 className="display mt-3 text-4xl sm:text-6xl">Your shopping bag <span className="text-lg text-muted">({cart.count} items)</span></h1>
         </div>
         <Link className="btn-line" to="/clothing">Continue shopping</Link>
@@ -23,11 +21,8 @@ export default function Bag() {
 
       {cart.items.length > 0 && (
         <section className="mt-10 border border-line bg-panel2 p-5">
-          <div className="flex flex-wrap justify-between gap-3 text-sm">
-            <p>{remaining ? <>Add <b className="text-accent">{naira(remaining)}</b> more for free express delivery across Nigeria.</> : <b className="text-emerald-400">You have unlocked free express delivery.</b>}</p>
-            <span className="label">{naira(cart.subtotal)} / {naira(freeDeliveryThreshold)}</span>
-          </div>
-          <div className="mt-3 h-1.5 bg-line"><div className="h-full bg-gradient-to-r from-accent to-orange-300" style={{ width: `${progress}%` }} /></div>
+          <p className="text-sm">Store pickup: <StoreLocationLink config={config} className="text-accent underline">{config?.pickup || STORE_PICKUP_ADDRESS}</StoreLocationLink></p>
+          <p className="mt-2 text-xs text-muted">International shipping is temporarily unavailable while destination rates and customs terms are confirmed.</p>
         </section>
       )}
 
@@ -63,7 +58,7 @@ export default function Bag() {
           <aside className="h-fit border border-line bg-panel p-6">
             <p className="label">Bag summary</p>
             <div className="mt-5 flex justify-between text-sm"><span className="text-muted">Subtotal</span><b>{naira(cart.subtotal)}</b></div>
-            <div className="mt-3 flex justify-between text-sm"><span className="text-muted">Delivery</span><span>{remaining ? 'Calculated at checkout' : 'Complimentary'}</span></div>
+            <div className="mt-3 flex justify-between text-sm"><span className="text-muted">Pickup</span><span>Available at checkout</span></div>
             <div className="mt-5 border-t border-line pt-5 flex justify-between"><span>Total</span><b className="text-xl">{naira(cart.subtotal)}</b></div>
             <Link className="btn-cobalt mt-6 w-full py-4" to="/checkout">Proceed to checkout</Link>
           </aside>
