@@ -23,7 +23,7 @@ async function req(path, opts) {
 }
 
 const post = (path, body) => req(path, { method: 'POST', body: JSON.stringify(body) });
-const adminReq = (path, opts = {}) => req(path, { ...opts, headers: { 'x-admin-key': sessionStorage.getItem('ranktel-admin-key') || '', ...opts.headers } });
+const adminReq = (path, opts = {}) => req(path, opts);
 const adminPost = (path, body) => adminReq(path, { method: 'POST', body: JSON.stringify(body) });
 export const getConfig = async () => {
   const config = await req('/config');

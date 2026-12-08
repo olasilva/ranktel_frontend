@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { naira } from '../../format.js';
 import Loader from '../../components/Loader.jsx';
 import CopyTrackingCode from '../../components/CopyTrackingCode.jsx';
+import { useAuth } from '../../AuthContext.jsx';
 import { STORE_POLICY_DRAFT } from '../../storeInfo.js';
 import {
   confirmStorePayment, createAdminProduct, createAdminUpdate, deleteAdminProduct, deleteAdminUpdate,
@@ -245,7 +246,8 @@ function OrderTrackingForm({ order, onSave, onContact, onVerifyPayment, onConfir
 }
 
 export default function Admin() {
-  const [key, setKey] = useState(() => sessionStorage.getItem('ranktel-admin-key') || '');
+  const { user, signIn, signOut } = useAuth();
+  const [credentials, setCredentials] = useState({ email: '', password: '' });
   const [products, setProducts] = useState([]);
   const [updates, setUpdates] = useState([]);
   const [updatesError, setUpdatesError] = useState('');
@@ -263,7 +265,6 @@ export default function Admin() {
   const [state, setState] = useState({ loading: false, error: '', notice: '' });
 
   const load = async () => {
-    sessionStorage.setItem('ranktel-admin-key', key);
     setState({ loading: true, error: '', notice: '' });
     setUpdatesError('');
     const [productResult, orderResult, updateResult] = await Promise.allSettled([
@@ -292,12 +293,28 @@ export default function Admin() {
       result.status === 'rejected' && [401, 403].includes(result.reason.status)
     ));
     if (authFailure) {
-      sessionStorage.removeItem('ranktel-admin-key');
-      setKey('');
+      signOut();
     }
     setState({ loading: false, error: [productError, orderError].filter(Boolean).join(' '), notice: '' });
   };
-  useEffect(() => { if (key) load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (user?.role === 'admin') load(); }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const submitSignIn = async (event) => {
+    event.preventDefault();
+    setState({ loading: true, error: '', notice: '' });
+    try {
+      const signedInUser = await signIn(credentials);
+      setCredentials((current) => ({ ...current, password: '' }));
+      if (signedInUser.role !== 'admin') {
+        signOut();
+        setState({ loading: false, error: 'This account does not have admin access.', notice: '' });
+        return;
+      }
+      setState({ loading: true, error: '', notice: '' });
+    } catch (error) {
+      setState({ loading: false, error: error.message, notice: '' });
+    }
+  };
 
   const editProduct = (product) => {
     setSelected({
@@ -422,14 +439,16 @@ export default function Admin() {
     } catch (error) { setState((current) => ({ ...current, error: error.message })); }
   };
 
-  if (!key || state.error === 'Unauthorized') return (
+  if (user?.role !== 'admin') return (
     <main className="wrap min-h-[calc(100vh-10rem)] py-16">
       <p className="eyebrow">Ranktel operations</p><h1 className="display mt-3 text-4xl">Admin sign in</h1>
-      <form className="mt-8 flex max-w-md gap-2" onSubmit={(event) => { event.preventDefault(); load(); }}>
-        <input required type="password" className="field" placeholder="Admin key" value={key} onChange={(event) => setKey(event.target.value)} />
-        <button className="btn-cobalt">Enter</button>
+      {user && <p className="mt-4 text-sm text-muted">This account is not an administrator. Sign in with an admin account.</p>}
+      <form className="mt-8 grid max-w-md gap-4" onSubmit={submitSignIn}>
+        <label className="label">Email address<input required type="email" autoComplete="username" className="field mt-2" value={credentials.email} onChange={(event) => setCredentials({ ...credentials, email: event.target.value })} /></label>
+        <label className="label">Password<input required type="password" autoComplete="current-password" className="field mt-2" value={credentials.password} onChange={(event) => setCredentials({ ...credentials, password: event.target.value })} /></label>
+        <button className="btn-cobalt w-fit" disabled={state.loading}>{state.loading ? 'Signing in…' : 'Sign in'}</button>
       </form>
-      {state.error && <p className="mt-4 text-sm text-rose-400">{state.error}</p>}
+      {state.error && <p role="alert" className="mt-4 text-sm text-rose-400">{state.error}</p>}
     </main>
   );
 
@@ -441,7 +460,7 @@ export default function Admin() {
           <a className="btn-line" href={`${INVENTORY_APP_URL}/admin`} target="_blank" rel="noreferrer">Open inventory admin</a>
           <a className="btn-line" href={`${INVENTORY_APP_URL}/staff`} target="_blank" rel="noreferrer">Open staff orders</a>
           <button className="btn-line" onClick={load} disabled={state.loading}>{state.loading ? 'Refreshing…' : 'Refresh admin data'}</button>
-          <button className="btn-line" onClick={() => { sessionStorage.removeItem('ranktel-admin-key'); setKey(''); }}>Sign out</button>
+          <button className="btn-line" onClick={() => { signOut(); setState({ loading: false, error: '', notice: '' }); }}>Sign out</button>
         </div>
       </div>
       {state.notice && <p className="mt-5 text-sm text-emerald-400">{state.notice}</p>}
