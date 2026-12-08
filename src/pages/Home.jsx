@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { getCatalog, getHome, getUpdates } from '../api.js';
 import { naira } from '../format.js';
@@ -10,6 +10,7 @@ import { Store, Heart } from '../components/Icons.jsx';
 import { useWishlist } from '../CartContext.jsx';
 import ScrollReveal from '../components/ScrollReveal.jsx';
 import Loader from '../components/Loader.jsx';
+import LatestUpdatePopup from '../components/LatestUpdatePopup.jsx';
 
 const CATS = [
   ['Clothing', 'Denim, Outerwear & Tops', '/clothing', 'clothes.png'],
@@ -31,7 +32,17 @@ export default function Home() {
   const [arrivalsError, setArrivalsError] = useState('');
   const [updatesError, setUpdatesError] = useState('');
   const [homeNotice, setHomeNotice] = useState('');
+  const [announcement, setAnnouncement] = useState(null);
   const wl = useWishlist();
+  const showLatestUpdate = (items) => {
+    const latest = items[0];
+    if (!latest) return;
+    const key = `ranktel-seen-update:${latest.id || latest.title}:${latest.updatedAt || latest.createdAt || ''}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    setAnnouncement(latest);
+  };
+  const closeAnnouncement = useCallback(() => setAnnouncement(null), []);
   const load = async () => {
     setArrivals(null);
     setUpdates(null);
@@ -42,11 +53,15 @@ export default function Home() {
       const result = await getHome();
       if (!Array.isArray(result.arrivals)) throw new Error('The home API returned an unexpected arrivals response.');
       setArrivals(result.arrivals);
-      if (Array.isArray(result.updates)) setUpdates(result.updates);
+      if (Array.isArray(result.updates)) {
+        setUpdates(result.updates);
+        showLatestUpdate(result.updates);
+      }
       else {
         const updateResult = await getUpdates();
         if (!Array.isArray(updateResult.updates)) throw new Error('The updates API returned an unexpected response.');
         setUpdates(updateResult.updates);
+        showLatestUpdate(updateResult.updates);
       }
     } catch (homeError) {
       setHomeNotice('Home highlights are unavailable; showing the latest clothing instead.');
@@ -57,7 +72,10 @@ export default function Home() {
       if (catalogResult.status === 'fulfilled' && Array.isArray(catalogResult.value.items)) setArrivals(catalogResult.value.items);
       else if (catalogResult.status === 'fulfilled') setArrivalsError('The catalogue API returned an unexpected response.');
       else setArrivalsError(catalogResult.reason.message || homeError.message);
-      if (updateResult.status === 'fulfilled' && Array.isArray(updateResult.value.updates)) setUpdates(updateResult.value.updates);
+      if (updateResult.status === 'fulfilled' && Array.isArray(updateResult.value.updates)) {
+        setUpdates(updateResult.value.updates);
+        showLatestUpdate(updateResult.value.updates);
+      }
       else {
         setUpdates([]);
         setUpdatesError(updateResult.status === 'rejected' ? updateResult.reason.message : 'The updates response was unexpected.');
@@ -194,6 +212,7 @@ export default function Home() {
       </section>
 
       <Newsletter />
+      {announcement && <LatestUpdatePopup update={announcement} onClose={closeAnnouncement} />}
     </main>
   );
 }
