@@ -16,12 +16,32 @@ body::before {
 .label { @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-muted; }
 .eyebrow { @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-accent; }
 .wrap { @apply mx-auto w-full max-w-6xl px-5; }
+button {
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: .375rem;
+  background-color: rgb(255 255 255 / 7%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 4px 16px rgb(0 0 0 / 12%);
+  transition: background-color 250ms ease, border-color 250ms ease, box-shadow 250ms ease, color 250ms ease;
+}
+button:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 28%);
+  background-color: rgb(255 255 255 / 12%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 6px 20px rgb(0 0 0 / 18%);
+}
 .btn { @apply relative inline-flex items-center justify-center gap-2 overflow-hidden px-5 py-3 text-xs font-bold uppercase tracking-widest transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50; }
 .btn::before { content: ''; position: absolute; inset: 0; transform: translateX(-105%); background: linear-gradient(105deg, transparent 20%, rgb(255 255 255 / 22%), transparent 80%); transition: transform 650ms cubic-bezier(.22, 1, .36, 1); }
 .btn:hover::before { transform: translateX(105%); }
-.btn-cobalt { @apply btn bg-cobalt text-white hover:bg-blue-600; }
-.btn-line { @apply btn border border-line text-white hover:border-accent hover:bg-panel2; }
+.btn-cobalt { @apply btn text-white; border: 1px solid rgb(128 157 255 / 42%); background: linear-gradient(135deg, rgb(43 63 230 / 72%), rgb(24 43 171 / 54%)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 8px 24px rgb(24 43 171 / 24%); }
+.btn-cobalt:hover:not(:disabled) { border-color: rgb(165 183 255 / 75%); background: linear-gradient(135deg, rgb(68 88 245 / 82%), rgb(35 54 192 / 66%)); }
+.btn-line { @apply btn text-white; border: 1px solid rgb(255 255 255 / 18%); background: rgb(255 255 255 / 6%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 6px 18px rgb(0 0 0 / 16%); }
+.btn-line:hover:not(:disabled) { border-color: rgb(255 255 255 / 42%); background: rgb(255 255 255 / 12%); }
 .btn > * { position: relative; }
+.site-splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; background: #08090d; animation: splash-exit 350ms ease 1.2s forwards; }
+.site-splash__logo { width: clamp(7rem, 24vw, 11rem); height: auto; object-fit: contain; animation: splash-logo-in 650ms cubic-bezier(.16, 1, .3, 1) both; }
+.site-splash__track { width: clamp(8rem, 28vw, 13rem); height: 2px; overflow: hidden; background: rgb(255 255 255 / 16%); }
+.site-splash__track span { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: left; background: linear-gradient(90deg, #2b3fe6, #ff7a1a); animation: splash-progress 1.35s cubic-bezier(.4, 0, .2, 1) forwards; }
 .field { @apply w-full border border-line bg-ink px-3 py-2.5 text-sm text-white placeholder:text-neutral-600 transition duration-300 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/10; }
 .page-enter { animation: page-enter 700ms cubic-bezier(.16, 1, .3, 1) both; }
 .reveal-up { animation: reveal-up 850ms cubic-bezier(.16, 1, .3, 1) both; }
@@ -89,6 +109,9 @@ header nav a:hover::after, header nav a[aria-current='page']::after { transform:
 @keyframes reveal-left { from { opacity: 0; transform: translateX(-34px); filter: blur(5px); } to { opacity: 1; transform: translateX(0); filter: blur(0); } }
 @keyframes reveal-right { from { opacity: 0; transform: translateX(34px); filter: blur(5px); } to { opacity: 1; transform: translateX(0); filter: blur(0); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes splash-logo-in { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes splash-progress { to { transform: scaleX(1); } }
+@keyframes splash-exit { to { opacity: 0; visibility: hidden; } }
 @keyframes drawer-enter { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
 @keyframes modal-enter { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
 @keyframes water-pulse { 0%, 100% { border-radius: 50%; } 35% { border-radius: 46% 54% 42% 58%; } 70% { border-radius: 58% 42% 55% 45%; } }
@@ -97,6 +120,7 @@ header nav a:hover::after, header nav a[aria-current='page']::after { transform:
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .site-splash__track span { transform: scaleX(1); }
 }
 @media (max-width: 767px) {
   .wrap { padding-right: 1rem; padding-left: 1rem; }
