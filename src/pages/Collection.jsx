@@ -43,15 +43,15 @@ export default function Collection({ category }) {
 
   return (
     <main>
-      <section className="relative min-h-[350px] overflow-hidden border-b border-line bg-panel2 sm:min-h-[460px]">
+      <section className="relative min-h-[300px] overflow-hidden border-b border-line bg-panel2 sm:min-h-[420px]">
         {meta.hero ? <Photo img={meta.hero} className="absolute inset-0 opacity-50" /> : <div className="absolute inset-0 bg-[radial-gradient(60rem_25rem_at_0%_30%,#14204f,transparent)]" />}
         <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/70 to-ink/20" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/20" />
-        <div className="wrap relative flex min-h-[350px] flex-col justify-end pb-12 pt-28 sm:min-h-[460px] sm:pb-16">
+        <div className="wrap relative flex min-h-[300px] flex-col justify-end pb-10 pt-24 sm:min-h-[420px] sm:pb-14 sm:pt-28">
           <nav aria-label="Breadcrumb" className="label flex flex-wrap gap-2"><Link to="/" className="hover:text-white">Home</Link><span>/</span><span>{meta.crumb}</span><span>/</span><span className="text-accent">{subLabel}</span></nav>
           <div className="mt-5 flex items-center gap-2"><span className="h-2 w-2 bg-accent" /><p className="eyebrow">Curated collection // Ranktel</p></div>
           <h1 className="display mt-4 max-w-4xl text-5xl sm:text-7xl">{meta.title}</h1>
-          <p className="mt-5 max-w-xl text-sm leading-7 text-muted">Explore clothing, footwear, bags, and accessories sourced from multiple markets, including China.</p>
+          <p className="mt-4 max-w-xl text-sm leading-6 text-muted sm:mt-5 sm:leading-7">Explore clothing, footwear, bags, and accessories sourced from multiple markets, including China.</p>
         </div>
       </section>
 

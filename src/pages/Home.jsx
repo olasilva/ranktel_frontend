@@ -71,9 +71,9 @@ export default function Home() {
     <main>
       {/* Hero */}
       <section className="wrap grid gap-4 py-6 lg:grid-cols-[2fr_1fr]">
-        <Photo img="shopping.png" alt="Ranktel footwear season drop" className="reveal-left min-h-[420px] lg:min-h-[520px]">
+        <Photo img="shopping.png" alt="Ranktel footwear season drop" className="reveal-left min-h-[360px] sm:min-h-[430px] lg:min-h-[520px]">
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
-          <div className="relative flex h-full min-h-[420px] flex-col justify-end p-6 sm:p-10 lg:min-h-[520px]">
+          <div className="relative flex h-full min-h-[360px] flex-col justify-end p-5 sm:min-h-[430px] sm:p-8 lg:min-h-[520px] lg:p-10">
             <p className="label fade-in stagger-1 !text-accent">Global sourcing • Unisex style</p>
             <h1 className="display reveal-up stagger-2 mt-3 text-5xl sm:text-7xl">Wear<br />it<br /><span className="text-accent">your<br />way</span></h1>
             <p className="reveal-up stagger-3 mt-4 max-w-sm text-sm text-neutral-300">New season selections curated for effortless presence, versatile fit, and everyday style.</p>
@@ -140,7 +140,7 @@ export default function Home() {
                   <Photo img={a.img} alt={a.name} className="aspect-[4/5]" light />
                   <div className="p-4">
                     <p className="label !text-[9px]">{a.kicker}</p>
-                    <h3 className="mt-2 min-h-[2.8rem] font-display text-lg font-semibold uppercase leading-tight">{a.name}</h3>
+                    <h3 className="mt-2 min-h-[2.5rem] font-display text-sm font-medium uppercase leading-tight sm:text-base">{a.name}</h3>
                     <p className="mt-3 flex items-end justify-between gap-2"><b>{naira(a.price)}</b><span className="label !text-[9px]">{a.meta}</span></p>
                   </div>
                 </Link>

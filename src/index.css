@@ -12,10 +12,13 @@ body::before {
   opacity: .035;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
 }
-.display { @apply font-display font-extrabold uppercase leading-[1.02] tracking-tight; }
+.display { @apply font-display font-bold uppercase leading-[1.08] tracking-tight; }
 .label { @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-muted; }
 .eyebrow { @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-accent; }
 .wrap { @apply mx-auto w-full max-w-6xl px-5; }
+.display.text-3xl { font-size: clamp(1.625rem, 3vw, 2.25rem); }
+.display.text-4xl { font-size: clamp(1.875rem, 4vw, 3rem); }
+.display.text-5xl { font-size: clamp(2.25rem, 5vw, 3.75rem); }
 button {
   border: 1px solid rgb(255 255 255 / 14%);
   border-radius: .375rem;
@@ -125,6 +128,7 @@ header nav a:hover::after, header nav a[aria-current='page']::after { transform:
 @media (max-width: 767px) {
   .wrap { padding-right: 1rem; padding-left: 1rem; }
   .display { letter-spacing: -.035em; }
+  .display.text-5xl { font-size: clamp(2.25rem, 9vw, 3rem); }
   .btn { min-height: 44px; padding-right: 1rem; padding-left: 1rem; }
   .photo-motion:hover img { transform: none; filter: none; }
   .card-motion:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgb(0 0 0 / 24%); }
