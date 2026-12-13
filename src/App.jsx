@@ -13,6 +13,12 @@ import OrderConfirmed from './pages/OrderConfirmed.jsx';
 import Favorites from './pages/Favorites.jsx';
 import NewArrivals from './pages/NewArrivals.jsx';
 import FAQ from './pages/FAQ.jsx';
+import OurStores from './pages/OurStores.jsx';
+import ContactUs from './pages/ContactUs.jsx';
+import RefundPolicy from './pages/RefundPolicy.jsx';
+import ReturnsExchanges from './pages/ReturnsExchanges.jsx';
+import PrivacyPolicy from './pages/PrivacyPolicy.jsx';
+import TermsOfService from './pages/TermsOfService.jsx';
 import { useAuth } from './AuthContext.jsx';
 
 const NotFound = () => (
@@ -40,6 +46,13 @@ export default function App() {
           <Route path="product/:slug" element={<Product />} />
           <Route path="new-arrivals" element={<NewArrivals />} />
           <Route path="faq" element={<FAQ />} />
+          <Route path="faqs" element={<FAQ />} />
+          <Route path="our-stores" element={<OurStores />} />
+          <Route path="contact-us" element={<ContactUs />} />
+          <Route path="refund-policy" element={<RefundPolicy />} />
+          <Route path="returns-exchanges" element={<ReturnsExchanges />} />
+          <Route path="privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="terms-of-service" element={<TermsOfService />} />
           <Route path="bag" element={<Bag />} />
           <Route path="checkout" element={<Checkout />} />
           <Route path="order-confirmed" element={<OrderConfirmed />} />

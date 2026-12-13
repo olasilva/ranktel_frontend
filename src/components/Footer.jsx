@@ -3,16 +3,29 @@ import { STORE_PICKUP_ADDRESS } from '../api.js';
 import StoreLocationLink from './StoreLocationLink.jsx';
 
 const cols = [
-  ['Company', ['About Ranktel', 'Stores in Kurudu Abuja', 'Careers', 'Sustainability']],
-  ['Assistance', ['Track Order', 'FAQ', 'Shipping & Delivery', 'Returns', 'Size Guide', 'Contact Us']],
-  ['Legal', ['Privacy policy (draft)', 'Terms of service (draft)']],
+  ['Company', ['Our Stores', 'Contact Us', 'Careers', 'Sustainability']],
+  ['Assistance', ['Track Order', 'FAQs', 'Shipping & Delivery', 'Refund Policy', 'Returns & Exchanges']],
+  ['Legal', ['Privacy Policy', 'Terms of Service']],
 ];
+
+const footerLink = (label) => {
+  if (label === 'Track Order') return <Link to="/account" className="hover:text-white">{label}</Link>;
+  if (label === 'FAQs') return <Link to="/faqs" className="hover:text-white">{label}</Link>;
+  if (label === 'Our Stores') return <Link to="/our-stores" className="hover:text-white">{label}</Link>;
+  if (label === 'Contact Us') return <Link to="/contact-us" className="hover:text-white">{label}</Link>;
+  if (label === 'Refund Policy') return <Link to="/refund-policy" className="hover:text-white">{label}</Link>;
+  if (label === 'Returns & Exchanges') return <Link to="/returns-exchanges" className="hover:text-white">{label}</Link>;
+  if (label === 'Privacy Policy') return <Link to="/privacy-policy" className="hover:text-white">{label}</Link>;
+  if (label === 'Terms of Service') return <Link to="/terms-of-service" className="hover:text-white">{label}</Link>;
+  return <a href="/" className="hover:text-white">{label}</a>;
+};
+
 export default function Footer({ config }) {
   return (
     <footer className="bg-foot pb-8 pt-14">
       <div className="wrap grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
         {cols.map(([h, links]) => (
-          <div key={h}><h4 className="label mb-4">{h}</h4><ul className="space-y-2.5 text-sm text-neutral-300">{links.map((l) => <li key={l}>{l === 'Track Order' ? <Link to="/account" className="hover:text-white">{l}</Link> : l === 'FAQ' ? <Link to="/faq" className="hover:text-white">{l}</Link> : l === 'Stores in Kurudu Abuja' ? <StoreLocationLink config={config} className="hover:text-white">{l}</StoreLocationLink> : l.endsWith('(draft)') ? <span className="text-muted">{l}</span> : <a href="/" className="hover:text-white">{l}</a>}</li>)}</ul></div>
+          <div key={h}><h4 className="label mb-4">{h}</h4><ul className="space-y-2.5 text-sm text-neutral-300">{links.map((l) => <li key={l}>{footerLink(l)}</li>)}</ul></div>
         ))}
         <div>
           <h4 className="label mb-4">Verification &amp; origin</h4>
@@ -21,7 +34,7 @@ export default function Footer({ config }) {
         </div>
       </div>
       <div className="wrap mt-12 flex flex-wrap justify-between gap-3 border-t border-line pt-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
-        <p className="flex gap-6"><a href="/">Instagram</a><a href="/">TikTok</a><a href="/">Journal</a></p>
+        <p className="flex gap-6"><a href="https://instagram.com/ranktel" target="_blank" rel="noreferrer" className="hover:text-white">Instagram @ranktel</a><a href="https://www.tiktok.com/@ranktel4" target="_blank" rel="noreferrer" className="hover:text-white">TikTok @ranktel4</a></p>
         <p>© {new Date().getFullYear()} Ranktel Collection. All rights reserved.</p>
       </div>
     </footer>

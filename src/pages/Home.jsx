@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { getCatalog, getHome, getUpdates } from '../api.js';
 import { naira } from '../format.js';
@@ -24,9 +24,16 @@ const PERKS = [
   ['Instant Paystack pay', 'Pay online with cards, bank transfers, or USSD where available through Paystack.', 'Paystack checkout', 'text-neutral-300'],
   ['Global sourcing', 'Ranktel curates products sourced from multiple markets, including China.', 'Selected for everyone', 'text-neutral-300'],
 ];
+const SERVICE_PACKAGES = [
+  { title: 'Website design & development', summary: 'A polished, mobile-friendly online home for your business.', includes: ['Business websites', 'Online stores', 'Responsive layouts'] },
+  { title: 'Solar & inverter solutions', summary: 'Explore solar and backup-power options for your home or business.', includes: ['Solar system planning', 'Inverter and battery options', 'Installation support'] },
+  { title: 'Branding & graphic design', summary: 'Build a consistent visual identity across your customer touchpoints.', includes: ['Logo and identity design', 'Marketing graphics', 'Brand guidelines'] },
+  { title: 'Digital marketing', summary: 'Plan digital campaigns that help your business reach more customers.', includes: ['Social media content', 'Campaign planning', 'Online visibility'] },
+];
 
 export default function Home() {
   const { config } = useOutletContext();
+  const servicePackagesRef = useRef(null);
   const [arrivals, setArrivals] = useState(null);
   const [updates, setUpdates] = useState(null);
   const [arrivalsError, setArrivalsError] = useState('');
@@ -101,6 +108,32 @@ export default function Home() {
         <div className="grid gap-4">
           <Tile img="clothes.png" name="Textured Denim Rig" price={85000} cta="Inspect unit" to="/clothing" />
           <Tile img="shopping.png" name="Chunky White Monolith" price={55000} cta="Secure size" to="/product/chunky-white-monolith" badge="Restocked" />
+        </div>
+      </section>
+
+      <section className="wrap py-12" aria-labelledby="service-packages-heading">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">More than websites</p>
+            <h2 id="service-packages-heading" className="display mt-3 text-3xl sm:text-4xl">Services &amp; packages</h2>
+            <p className="mt-3 max-w-xl text-sm text-muted">Explore website, solar, branding, and digital marketing services.</p>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" className="grid h-11 w-11 place-items-center text-lg" aria-label="Scroll to previous services" onClick={() => servicePackagesRef.current?.scrollBy({ left: -servicePackagesRef.current.clientWidth * 0.8, behavior: 'smooth' })}>←</button>
+            <button type="button" className="grid h-11 w-11 place-items-center text-lg" aria-label="Scroll to next services" onClick={() => servicePackagesRef.current?.scrollBy({ left: servicePackagesRef.current.clientWidth * 0.8, behavior: 'smooth' })}>→</button>
+          </div>
+        </div>
+        <div ref={servicePackagesRef} tabIndex={0} aria-label="Service packages" className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          {SERVICE_PACKAGES.map((service, index) => (
+            <article key={service.title} className="card-motion min-w-[82%] snap-start bg-panel p-5 sm:min-w-[calc((100%-1rem)/2)] lg:min-w-[calc((100%-2rem)/3)]">
+              <p className="label text-accent">0{index + 1} / Service</p>
+              <h3 className="mt-5 min-h-14 font-display text-lg font-bold uppercase leading-tight">{service.title}</h3>
+              <p className="mt-3 min-h-12 text-sm leading-relaxed text-muted">{service.summary}</p>
+              <ul className="mt-5 space-y-2 border-t border-line pt-4 text-xs text-neutral-300">
+                {service.includes.map((item) => <li key={item} className="flex gap-2"><span className="text-accent" aria-hidden="true">+</span>{item}</li>)}
+              </ul>
+            </article>
+          ))}
         </div>
       </section>
 
