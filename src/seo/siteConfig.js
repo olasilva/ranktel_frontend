@@ -1,4 +1,4 @@
-export const SITE_URL = 'https://ranktel.store';
+export const SITE_URL = 'https://www.ranktel.store';
 export const SITE_NAME = 'Ranktel Collection';
 export const BRAND_SHORT = 'Ranktel';
 export const LEGAL_NAME = 'Ranktel Global Resources Limited';

@@ -46,4 +46,4 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: https://ranktel.store/sitemap.xml
+Sitemap: https://www.ranktel.store/sitemap.xml

@@ -111,9 +111,11 @@ async function fetchCatalogProducts() {
   const seen = new Set();
   const maxPages = 5;
 
+  const timeoutMs = process.env.VERCEL === '1' ? 20000 : 5000;
+
   for (let page = 1; page <= maxPages; page += 1) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const res = await fetch(`${API_BASE}/api/catalog?page=${page}&limit=100`, {
         signal: controller.signal,
