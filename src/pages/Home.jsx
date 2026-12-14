@@ -11,6 +11,8 @@ import { useWishlist } from '../CartContext.jsx';
 import ScrollReveal from '../components/ScrollReveal.jsx';
 import Loader from '../components/Loader.jsx';
 import LatestUpdatePopup from '../components/LatestUpdatePopup.jsx';
+import Seo from '../components/Seo.jsx';
+import { STATIC_ROUTES_BY_PATH } from '../seo/siteConfig.js';
 
 const CATS = [
   ['Clothing', 'Denim, Outerwear & Tops', '/clothing', 'clothes.png'],
@@ -89,14 +91,22 @@ export default function Home() {
       }
     }
   };
+  const homeSeo = STATIC_ROUTES_BY_PATH['/'];
   useEffect(() => { load(); }, []);
-  useEffect(() => { document.title = 'Ranktel | Globally sourced, curated for everyone'; }, []);
 
   return (
     <main>
+      <Seo
+        title={homeSeo.title}
+        description={homeSeo.description}
+        path={homeSeo.path}
+        image={homeSeo.image}
+        imageAlt={homeSeo.imageAlt}
+        jsonLd={homeSeo.getJsonLd()}
+      />
       {/* Hero */}
       <section className="wrap grid gap-4 py-6 lg:grid-cols-[2fr_1fr]">
-        <Photo img="shopping.png" alt="Ranktel footwear season drop" className="reveal-left min-h-[360px] sm:min-h-[430px] lg:min-h-[520px]">
+        <Photo img="shopping.png" alt="Ranktel footwear season drop" priority className="reveal-left min-h-[360px] sm:min-h-[430px] lg:min-h-[520px]">
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
           <div className="relative flex h-full min-h-[360px] flex-col justify-end p-5 sm:min-h-[430px] sm:p-8 lg:min-h-[520px] lg:p-10">
             <p className="label fade-in stagger-1 !text-accent">Global sourcing • Unisex style</p>
@@ -147,7 +157,7 @@ export default function Home() {
           <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {updates.slice(0, 3).map((update) => (
               <article key={update.id} className="border border-line bg-panel">
-                {update.image_url && <Photo img={update.image_url} alt="" className="aspect-[16/9]" />}
+                {update.image_url && <Photo img={update.image_url} alt={update.title || 'Ranktel Collection update'} className="aspect-[16/9]" />}
                 <div className="p-5">
                   <p className="label">{new Date(update.updatedAt || update.createdAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
                   <h3 className="mt-2 font-display text-lg font-bold uppercase">{update.title}</h3>
@@ -213,7 +223,7 @@ export default function Home() {
           <h2 className="display mt-4 text-3xl sm:text-5xl">“Sourced across markets.<br /><span className="text-accent">Curated for everyone.</span>”</h2>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-muted">Ranktel brings together products sourced from multiple markets, including China, with a focus on versatile unisex style for everyday wear.</p>
           <div className="mt-7 flex gap-4 bg-panel p-4">
-            <Photo img="clothes.png" className="h-28 w-24 shrink-0" />
+            <Photo img="clothes.png" alt="Ranktel Collection unisex streetwear editorial" className="h-28 w-24 shrink-0" />
             <dl className="flex-1 space-y-2 text-xs">
               {[['Sourcing', 'Multiple markets, including China'], ['Collection', 'Clothing, footwear & accessories'], ['Style focus', 'Unisex pieces']].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3"><dt className="label !text-[9px]">{k}</dt><dd className="text-right">{v}</dd></div>

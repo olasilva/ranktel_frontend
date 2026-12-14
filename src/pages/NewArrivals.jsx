@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getCatalog, getHome } from '../api.js';
 import ProductCard from '../components/ProductCard.jsx';
 import Loader from '../components/Loader.jsx';
+import Seo from '../components/Seo.jsx';
+import { STATIC_ROUTES_BY_PATH } from '../seo/siteConfig.js';
 
 export default function NewArrivals() {
   const [state, setState] = useState({ loading: true, error: '', notice: '', items: [] });
@@ -25,8 +28,17 @@ export default function NewArrivals() {
     load();
     return () => { active = false; };
   }, []);
+  const routeMeta = STATIC_ROUTES_BY_PATH['/new-arrivals'];
   return <main className="wrap py-8 sm:py-12 lg:py-16">
-    <nav className="label">Home / New arrivals / <span className="text-accent">Drop 04 — Nocturne Transit</span></nav>
+    <Seo
+      title={routeMeta.title}
+      description={routeMeta.description}
+      path={routeMeta.path}
+      image={routeMeta.image}
+      imageAlt={routeMeta.imageAlt}
+      jsonLd={routeMeta.getJsonLd(state.items)}
+    />
+    <nav aria-label="Breadcrumb" className="label"><Link to="/" className="hover:text-white">Home</Link> / New arrivals / <span className="text-accent">Drop 04 — Nocturne Transit</span></nav>
     <p className="eyebrow mt-8 sm:mt-12">Seasonal capsule deployment</p><h1 className="display mt-4 text-5xl sm:text-7xl">New arrivals<span className="text-accent">.</span><br /><span className="text-muted">Drop 04</span></h1>
     <p className="mt-5 max-w-2xl text-base leading-7 text-muted sm:mt-6">Discover new selections sourced from multiple markets, including China.</p>
     {state.notice && <p role="status" className="mt-5 text-sm text-muted">{state.notice}</p>}

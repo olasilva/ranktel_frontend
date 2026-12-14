@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import Seo from '../components/Seo.jsx';
+import { STATIC_ROUTES_BY_PATH } from '../seo/siteConfig.js';
 
 export default function ContactUs() {
   const [sent, setSent] = useState(false);
@@ -13,16 +14,26 @@ export default function ContactUs() {
     event.currentTarget.reset();
   };
 
+  const routeMeta = STATIC_ROUTES_BY_PATH['/contact-us'];
+
   return (
     <main className="wrap min-h-[60vh] py-16 sm:py-24">
+      <Seo
+        title={routeMeta.title}
+        description={routeMeta.description}
+        path={routeMeta.path}
+        image={routeMeta.image}
+        imageAlt={routeMeta.imageAlt}
+        jsonLd={routeMeta.getJsonLd()}
+      />
       <p className="eyebrow">Customer support</p>
       <h1 className="display mt-3 text-4xl sm:text-6xl">We would love to hear from you</h1>
       <p className="mt-5 max-w-2xl text-sm leading-7 text-muted">Have a question about an order, a size or a product? Our team is ready to help. Reach us through any of the channels below.</p>
       <div className="mt-10 grid gap-10 lg:grid-cols-[0.7fr_1.3fr]">
         <aside className="space-y-5 text-sm text-neutral-300">
-          <div><p className="label mb-2">Call / WhatsApp</p><a className="block text-accent hover:underline" href="https://wa.me/2349035831193" target="_blank" rel="noreferrer">0903 583 1193</a><a className="mt-1 block text-accent hover:underline" href="https://wa.me/2348104396039" target="_blank" rel="noreferrer">0810 439 6039</a></div>
-          <div><p className="label mb-2">Instagram</p><a className="text-accent hover:underline" href="https://instagram.com/ranktel" target="_blank" rel="noreferrer">@ranktel</a></div>
-          <div><p className="label mb-2">TikTok</p><a className="text-accent hover:underline" href="https://www.tiktok.com/@ranktel4" target="_blank" rel="noreferrer">@ranktel4</a></div>
+          <div><p className="label mb-2">Call / WhatsApp</p><a className="block text-accent hover:underline" href="https://wa.me/2349035831193" target="_blank" rel="noopener noreferrer">0903 583 1193</a><a className="mt-1 block text-accent hover:underline" href="https://wa.me/2348104396039" target="_blank" rel="noopener noreferrer">0810 439 6039</a></div>
+          <div><p className="label mb-2">Instagram</p><a className="text-accent hover:underline" href="https://instagram.com/ranktel" target="_blank" rel="noopener noreferrer">@ranktel</a></div>
+          <div><p className="label mb-2">TikTok</p><a className="text-accent hover:underline" href="https://www.tiktok.com/@ranktel4" target="_blank" rel="noopener noreferrer">@ranktel4</a></div>
           <div><p className="label mb-2">Business hours</p><p>Monday to Saturday, 9:00 AM to 7:00 PM</p></div>
           <div><p className="label mb-2">Visit us</p><p>Shop B15, Peace Plaza, Loko, Orozo, Karishi, Abuja</p><p className="mt-2">Shop 12, Muneerat Plaza, Kurudu Phase 5, Abuja</p></div>
         </aside>

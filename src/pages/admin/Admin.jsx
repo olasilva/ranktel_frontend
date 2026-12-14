@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { naira } from '../../format.js';
 import Loader from '../../components/Loader.jsx';
 import CopyTrackingCode from '../../components/CopyTrackingCode.jsx';
+import Seo from '../../components/Seo.jsx';
 import { useAuth } from '../../AuthContext.jsx';
 import { STORE_POLICY_DRAFT } from '../../storeInfo.js';
 import {
@@ -441,6 +442,7 @@ export default function Admin() {
 
   if (user?.role !== 'admin') return (
     <main className="wrap min-h-[calc(100vh-10rem)] py-16">
+      <Seo title="Admin Sign In | Ranktel Collection" description="Ranktel Collection administration portal." path="/admin" noindex />
       <p className="eyebrow">Ranktel operations</p><h1 className="display mt-3 text-4xl">Admin sign in</h1>
       {user && <p className="mt-4 text-sm text-muted">This account is not an administrator. Sign in with an admin account.</p>}
       <form className="mt-8 grid max-w-md gap-4" onSubmit={submitSignIn}>
@@ -454,6 +456,7 @@ export default function Admin() {
 
   return (
     <main className="wrap py-12">
+      <Seo title="Admin Control | Ranktel Collection" description="Ranktel Collection administration portal." path="/admin" noindex />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="eyebrow">Ranktel operations</p><h1 className="display mt-3 text-4xl">Admin control</h1></div>
         <div className="flex flex-wrap gap-2">

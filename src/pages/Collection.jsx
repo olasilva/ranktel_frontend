@@ -7,6 +7,8 @@ import ProductCard from '../components/ProductCard.jsx';
 import { Close } from '../components/Icons.jsx';
 import ScrollReveal from '../components/ScrollReveal.jsx';
 import Loader from '../components/Loader.jsx';
+import Seo from '../components/Seo.jsx';
+import { STATIC_ROUTES_BY_PATH } from '../seo/siteConfig.js';
 
 const SORTS = [['newest', 'Newest drops'], ['price-asc', 'Price: low to high'], ['price-desc', 'Price: high to low']];
 
@@ -33,7 +35,7 @@ export default function Collection({ category }) {
       .catch((e) => live && setState({ loading: false, error: e.message }));
     return () => { live = false; };
   }, [category, sub, inStock, sort, page, tick]);
-  useEffect(() => { document.title = `${meta.title} | Ranktel`; }, [meta]);
+  const routeMeta = STATIC_ROUTES_BY_PATH[`/${category}`];
 
   const activeCount = (inStock ? 1 : 0) + (unisex ? 1 : 0);
   const clear = () => { setInStock(false); setUnisex(false); };
@@ -43,8 +45,16 @@ export default function Collection({ category }) {
 
   return (
     <main>
+      <Seo
+        title={routeMeta?.title || `${meta.title} | Ranktel Collection`}
+        description={routeMeta?.description || `${meta.title} at Ranktel Collection in Abuja, Nigeria.`}
+        path={`/${category}`}
+        image={routeMeta?.image}
+        imageAlt={routeMeta?.imageAlt}
+        jsonLd={routeMeta?.getJsonLd(items)}
+      />
       <section className="relative min-h-[300px] overflow-hidden border-b border-line bg-panel2 sm:min-h-[420px]">
-        {meta.hero ? <Photo img={meta.hero} className="absolute inset-0 opacity-50" /> : <div className="absolute inset-0 bg-[radial-gradient(60rem_25rem_at_0%_30%,#14204f,transparent)]" />}
+        {meta.hero ? <Photo img={meta.hero} alt={`${meta.title} — Ranktel Collection`} priority className="absolute inset-0 opacity-50" /> : <div className="absolute inset-0 bg-[radial-gradient(60rem_25rem_at_0%_30%,#14204f,transparent)]" />}
         <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/70 to-ink/20" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/20" />
         <div className="wrap relative flex min-h-[300px] flex-col justify-end pb-10 pt-24 sm:min-h-[420px] sm:pb-14 sm:pt-28">

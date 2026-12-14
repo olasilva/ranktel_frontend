@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import StoreLocationLink from '../components/StoreLocationLink.jsx';
+import Seo from '../components/Seo.jsx';
 
 export default function Auth({ create = false }) {
   const { config } = useOutletContext();
@@ -29,6 +30,12 @@ export default function Auth({ create = false }) {
   }
   return (
     <main className="wrap grid min-h-[calc(100vh-10rem)] items-center py-12">
+      <Seo
+        title={create ? 'Create Account | Ranktel Collection' : 'Sign In | Ranktel Collection'}
+        description="Access your Ranktel Collection account and orders."
+        path={create ? '/account/create' : '/account'}
+        noindex
+      />
       <div className="mx-auto w-full max-w-2xl border border-line bg-panel p-6 sm:p-12">
         <p className="eyebrow">{create ? 'Client enrollment // Drop 04 access' : 'Atelier access // Client portal'}</p>
         <h1 className="display mt-4 text-4xl sm:text-5xl">{create ? 'Create your Ranktel account' : <>Welcome back to<br />the vault</>}</h1>

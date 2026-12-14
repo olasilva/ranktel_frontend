@@ -11,13 +11,13 @@ export default function Gallery({ images, alt }) {
         <div className="flex gap-2 overflow-x-auto sm:flex-col sm:gap-3">
           {images.map((f, n) => (
             <button key={f} onClick={() => setI(n)} aria-label={`View image ${n + 1}`} aria-current={n === i} className={`w-16 shrink-0 border sm:w-auto ${n === i ? 'border-accent' : 'border-line opacity-70 hover:opacity-100'}`}>
-              <Photo img={f} className="aspect-[3/4]" />
+              <Photo img={f} alt={`${alt} thumbnail ${n + 1}`} className="aspect-[3/4]" />
             </button>
           ))}
         </div>
       )}
       <div className="relative">
-        <Photo key={images[i]} img={images[i]} alt={alt} className="fade-in aspect-[4/5] w-full border border-line bg-panel2" />
+        <Photo key={images[i]} img={images[i]} alt={alt} priority={i === 0} className="fade-in aspect-[4/5] w-full border border-line bg-panel2" />
         <div className="pointer-events-none absolute bottom-0 left-0 right-0 bg-gradient-to-t from-ink/90 to-transparent p-5 pt-16">
           <p className="label">Aspect {String(i + 1).padStart(2, '0')} / Isometric elevation</p>
           <p className="mt-1 text-xs text-neutral-300">Product details</p>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route, Link, Navigate } from 'react-router-dom';
+import Seo from './components/Seo.jsx';
 import Layout from './Layout.jsx';
 import Home from './pages/Home.jsx';
 import Collection from './pages/Collection.jsx';
@@ -22,20 +23,48 @@ import TermsOfService from './pages/TermsOfService.jsx';
 import { useAuth } from './AuthContext.jsx';
 
 const NotFound = () => (
-  <div className="wrap py-32 text-center"><h1 className="display text-3xl">Page not found</h1><Link to="/" className="btn-cobalt mt-6">Back to home</Link></div>
+  <div className="wrap py-32 text-center">
+    <Seo
+      title="Page Not Found | Ranktel Collection"
+      description="The page you requested could not be found on Ranktel Collection."
+      path="/404"
+      noindex
+    />
+    <h1 className="display text-3xl">Page not found</h1>
+    <Link to="/" className="btn-cobalt mt-6">Back to home</Link>
+  </div>
 );
 const AccountGate = () => {
   const { user } = useAuth();
   return user ? <Account /> : <Auth />;
 };
 
+function shouldShowInitialSplash() {
+  if (typeof window === 'undefined') return false;
+  const ua = window.navigator?.userAgent || '';
+  if (/bot|crawl|spider|lighthouse|pagespeed|gtmetrix|headless|slurp|bingpreview|facebookexternalhit|whatsapp|twitterbot/i.test(ua)) {
+    return false;
+  }
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    return false;
+  }
+  try {
+    if (window.sessionStorage?.getItem('ranktel-splash-seen') === '1') return false;
+    window.sessionStorage?.setItem('ranktel-splash-seen', '1');
+  } catch {
+    // Ignore storage access errors in restricted contexts.
+  }
+  return true;
+}
+
 export default function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(shouldShowInitialSplash);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setShowSplash(false), 1500);
+    if (!showSplash) return undefined;
+    const timer = window.setTimeout(() => setShowSplash(false), 650);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [showSplash]);
 
   return (
     <>
@@ -46,7 +75,7 @@ export default function App() {
           <Route path="product/:slug" element={<Product />} />
           <Route path="new-arrivals" element={<NewArrivals />} />
           <Route path="faq" element={<FAQ />} />
-          <Route path="faqs" element={<FAQ />} />
+          <Route path="faqs" element={<Navigate to="/faq" replace />} />
           <Route path="our-stores" element={<OurStores />} />
           <Route path="contact-us" element={<ContactUs />} />
           <Route path="refund-policy" element={<RefundPolicy />} />

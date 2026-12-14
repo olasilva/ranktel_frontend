@@ -7,6 +7,9 @@ import Story from '../components/Story.jsx';
 import Appraisals from '../components/Appraisals.jsx';
 import ProductRow from '../components/ProductRow.jsx';
 import Loader from '../components/Loader.jsx';
+import Seo from '../components/Seo.jsx';
+import { buildProductSchema } from '../seo/siteConfig.js';
+import { naira } from '../format.js';
 
 export default function Product() {
   const { slug } = useParams();
@@ -16,15 +19,41 @@ export default function Product() {
   const load = () => { setData(null); setError(''); getProduct(slug).then(setData).catch((e) => setError(e.message)); };
   useEffect(load, [slug]);
 
-  useEffect(() => { if (data) document.title = `${data.product.name} | Ranktel`; }, [data]);
-
   if (error) return (
-    <div className="wrap py-32 text-center"><p className="text-muted">{error}</p><div className="mt-4 flex justify-center gap-3"><button className="btn-line" onClick={load}>Try again</button><Link to="/clothing" className="btn-cobalt">Browse clothing</Link></div></div>
+    <div className="wrap py-32 text-center">
+      <Seo
+        title="Product Not Found | Ranktel Collection"
+        description="This Ranktel Collection item could not be found."
+        path={`/product/${slug}`}
+        noindex
+      />
+      <p className="text-muted">{error}</p>
+      <div className="mt-4 flex justify-center gap-3"><button className="btn-line" onClick={load}>Try again</button><Link to="/clothing" className="btn-cobalt">Browse clothing</Link></div>
+    </div>
   );
-  if (!data) return <Loader label="Loading product…" className="wrap justify-center py-40" />;
+  if (!data) return (
+    <>
+      <Seo
+        title="Loading Product | Ranktel Collection"
+        description="Shop unisex streetwear, footwear, bags, and accessories at Ranktel Collection."
+        path={`/product/${slug}`}
+      />
+      <Loader label="Loading product…" className="wrap justify-center py-40" />
+    </>
+  );
   const { product: p, reviews, related, config } = data;
+  const seoDescription = `${p.name} (${naira(p.price)}) — ${p.blurb || p.spec || 'Unisex streetwear curated by Ranktel Collection.'} Shop online with Abuja store pickup or nationwide delivery across Nigeria.`;
   return (
     <main>
+      <Seo
+        title={`${p.name} | Ranktel Collection`}
+        description={seoDescription}
+        path={`/product/${p.slug}`}
+        image={p.images?.[0]}
+        imageAlt={p.name}
+        ogType="product"
+        jsonLd={buildProductSchema(p, reviews)}
+      />
       <section className="wrap grid gap-8 py-8 lg:grid-cols-[1fr_380px]">
         <Gallery key={p.slug} images={p.images} alt={p.name} />
         <BuyBox key={p.slug} p={p} config={config} onAdded={openBag} />

@@ -1,0 +1,16 @@
+{
+  "name": "Ranktel Collection",
+  "short_name": "Ranktel",
+  "description": "Luxury unisex streetwear, footwear, bags, and accessories in Abuja, Nigeria.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c0c0f",
+  "theme_color": "#0c0c0f",
+  "icons": [
+    {
+      "src": "/images/logo.png",
+      "sizes": "1080x1080",
+      "type": "image/png"
+    }
+  ]
+}

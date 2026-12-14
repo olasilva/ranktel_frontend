@@ -1,6 +1,18 @@
+import Seo from '../components/Seo.jsx';
+import { STATIC_ROUTES_BY_PATH } from '../seo/siteConfig.js';
+
 export default function RefundPolicy() {
+  const routeMeta = STATIC_ROUTES_BY_PATH['/refund-policy'];
   return (
     <main className="wrap min-h-[60vh] py-16 sm:py-24">
+      <Seo
+        title={routeMeta.title}
+        description={routeMeta.description}
+        path={routeMeta.path}
+        image={routeMeta.image}
+        imageAlt={routeMeta.imageAlt}
+        jsonLd={routeMeta.getJsonLd()}
+      />
       <p className="eyebrow">Ranktel Collection</p>
       <h1 className="display mt-3 text-4xl sm:text-6xl">Refund Policy</h1>
       <p className="mt-5 text-sm text-muted">Operated by Ranktel Global Resources Limited</p>

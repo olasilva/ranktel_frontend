@@ -6,6 +6,7 @@ import { naira } from '../format.js';
 import Loader from '../components/Loader.jsx';
 import CopyTrackingCode from '../components/CopyTrackingCode.jsx';
 import StoreLocationLink from '../components/StoreLocationLink.jsx';
+import Seo from '../components/Seo.jsx';
 
 const TRACKING_REFRESH_MS = 30000;
 
@@ -156,6 +157,7 @@ export default function Account() {
 
   return (
     <main className="wrap min-h-[calc(100vh-10rem)] py-16">
+      <Seo title="My Account & Orders | Ranktel Collection" description="View and track your Ranktel Collection orders." path="/account" noindex />
       <p className="eyebrow">Your Ranktel</p>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-5">
         <div><h1 className="display text-4xl sm:text-5xl">Account</h1><p className="mt-3 text-sm text-muted">{user?.email}</p></div>

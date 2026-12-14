@@ -4,6 +4,7 @@ import { useWishlist } from '../CartContext.jsx';
 import { getProduct } from '../api.js';
 import ProductCard from '../components/ProductCard.jsx';
 import StoreLocationLink from '../components/StoreLocationLink.jsx';
+import Seo from '../components/Seo.jsx';
 
 export default function Favorites() {
   const { config } = useOutletContext();
@@ -18,6 +19,7 @@ export default function Favorites() {
     return () => { active = false; };
   }, [slugs]);
   return <main className="wrap py-12 sm:py-16">
+    <Seo title="Favorites | Ranktel Collection" description="Your saved wishlist pieces at Ranktel Collection." path="/favorites" noindex />
     <p className="eyebrow">Account / My favorites</p><h1 className="display mt-3 text-4xl sm:text-6xl">Your favorites <span className="text-lg text-accent">({slugs.length} pieces curated)</span></h1>
     <p className="mt-5 max-w-2xl text-sm leading-7 text-muted">Saved silhouettes ready for immediate checkout or reserved priority fitting at the <StoreLocationLink config={config} className="underline hover:text-white">Kurudu flagship, Abuja</StoreLocationLink>.</p>
     {error && <p role="alert" className="mt-8 text-sm text-rose-400">{error}</p>}

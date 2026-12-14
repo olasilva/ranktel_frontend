@@ -6,6 +6,7 @@ import { createOrder, STORE_PICKUP_ADDRESS } from '../api.js';
 import { naira } from '../format.js';
 import { FREE_DELIVERY_THRESHOLD } from '../data.js';
 import StoreLocationLink from '../components/StoreLocationLink.jsx';
+import Seo from '../components/Seo.jsx';
 
 const blank = { name: '', phone: '', email: '', address: '', city: '' };
 
@@ -30,7 +31,13 @@ export default function Checkout() {
     });
   }, [config, delivery]);
   if (!user) return <Navigate to="/account" state={{ from: '/checkout' }} replace />;
-  if (!cart.items.length) return <main className="wrap py-32 text-center"><h1 className="display text-4xl">Your bag is empty.</h1><Link className="btn-cobalt mt-7" to="/new-arrivals">Browse the collection</Link></main>;
+  if (!cart.items.length) return (
+    <main className="wrap py-32 text-center">
+      <Seo title="Checkout | Ranktel Collection" description="Complete your Ranktel Collection order." path="/checkout" noindex />
+      <h1 className="display text-4xl">Your bag is empty.</h1>
+      <Link className="btn-cobalt mt-7" to="/new-arrivals">Browse the collection</Link>
+    </main>
+  );
 
   const freeDeliveryThreshold = config?.freeDeliveryThreshold ?? FREE_DELIVERY_THRESHOLD;
   const fee = delivery === 'ship' && cart.subtotal < freeDeliveryThreshold ? config?.shippingFee || 0 : 0;
@@ -54,6 +61,7 @@ export default function Checkout() {
 
   return (
     <main className="wrap grid gap-8 py-12 lg:grid-cols-[1fr_380px]">
+      <Seo title="Checkout | Ranktel Collection" description="Complete your Ranktel Collection order." path="/checkout" noindex />
       <form onSubmit={submit} className="border border-line bg-panel p-6 sm:p-10">
         <div className="flex items-center gap-3"><span className="bg-accent/10 px-2 py-1 text-xs font-bold text-accent">01</span><h1 className="display text-2xl">Contact protocol</h1></div>
         <p className="label mt-2">Dispatch verification</p>

@@ -1,6 +1,18 @@
+import Seo from '../components/Seo.jsx';
+import { STATIC_ROUTES_BY_PATH } from '../seo/siteConfig.js';
+
 export default function PrivacyPolicy() {
+  const routeMeta = STATIC_ROUTES_BY_PATH['/privacy-policy'];
   return (
     <main className="wrap min-h-[60vh] py-16 sm:py-24">
+      <Seo
+        title={routeMeta.title}
+        description={routeMeta.description}
+        path={routeMeta.path}
+        image={routeMeta.image}
+        imageAlt={routeMeta.imageAlt}
+        jsonLd={routeMeta.getJsonLd()}
+      />
       <p className="eyebrow">Legal</p>
       <h1 className="display mt-3 text-4xl sm:text-6xl">Privacy Policy</h1>
       <div className="mt-10 max-w-3xl space-y-8 text-sm leading-7 text-neutral-300">

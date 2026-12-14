@@ -1,0 +1,28 @@
+# Ranktel Collection
+
+> Ranktel Collection (https://ranktel.store), operated by Ranktel Global Resources Limited, is a unisex streetwear and contemporary fashion retailer in Abuja, Nigeria, offering globally sourced clothing, shoes, bags, and accessories with in-store pickup at two Abuja shops and nationwide delivery across Nigeria.
+
+## Shop Collections
+- [Home](https://ranktel.store/): Storefront overview, curated categories, new arrivals, and Abuja store pickup perks.
+- [New Arrivals](https://ranktel.store/new-arrivals): Latest seasonal unisex streetwear capsule drops.
+- [Clothing](https://ranktel.store/clothing): Unisex denim, baggy jeans, outerwear, jackets, cargo trousers, joggers, and tees.
+- [Shoes & Footwear](https://ranktel.store/shoes): Sneakers, chunky trainers, combat boots, mules, clogs, and molded slides.
+- [Bags & Carry](https://ranktel.store/bags): Cross-body bags and travel carry rigs.
+- [Accessories](https://ranktel.store/accessories): Leather belts, hardware, caps, and streetwear accessories.
+- [Sale](https://ranktel.store/sale): Discounted archive streetwear and footwear pieces.
+
+## Physical Stores in Abuja
+- [Our Stores](https://ranktel.store/our-stores): Visit Ranktel Collection in Abuja (Monday to Saturday, 9:00 AM – 7:00 PM) for try-ons, sizing advice, same-day online order pickup, and easy exchanges.
+  - Peace Plaza Branch: Shop B15, Peace Plaza, Loko, Orozo, Karishi, Abuja (+234 903 583 1193)
+  - Muneerat Plaza Branch: Shop 12, Muneerat Plaza, Kurudu Phase 5, Nyanya-Karshi Road, Abuja (+234 810 439 6039)
+
+## Customer Support & Policies
+- [Frequently Asked Questions](https://ranktel.store/faq): Orders, Paystack & pay-at-store payment, Abuja & Nigeria delivery timelines, returns, sizing, and wholesale enquiries.
+- [Contact Us](https://ranktel.store/contact-us): WhatsApp support (0903 583 1193 / 0810 439 6039), Instagram (@ranktel), and TikTok (@ranktel4).
+- [Returns & Exchanges](https://ranktel.store/returns-exchanges): 7-day return and exchange window for unworn items with tags attached.
+- [Refund Policy](https://ranktel.store/refund-policy): Refund eligibility and 5–10 working day processing details.
+- [Privacy Policy](https://ranktel.store/privacy-policy): How Ranktel Global Resources Limited handles customer data.
+- [Terms of Service](https://ranktel.store/terms-of-service): Purchase, payment, pickup, and delivery terms.
+
+## Full Knowledge Base
+- [llms-full.txt](https://ranktel.store/llms-full.txt): Complete brand, store, shipping, return, and FAQ reference for AI search engines and assistants.

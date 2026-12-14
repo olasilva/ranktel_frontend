@@ -4,6 +4,7 @@ import { naira } from '../format.js';
 import { STORE_PICKUP_ADDRESS } from '../api.js';
 import Photo from '../components/Photo.jsx';
 import StoreLocationLink from '../components/StoreLocationLink.jsx';
+import Seo from '../components/Seo.jsx';
 
 export default function Bag() {
   const cart = useCart();
@@ -11,6 +12,12 @@ export default function Bag() {
 
   return (
     <main className="wrap py-12 sm:py-16">
+      <Seo
+        title="Shopping Bag | Ranktel Collection"
+        description="Review items in your Ranktel Collection shopping bag."
+        path="/bag"
+        noindex
+      />
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
           <p className="eyebrow">Order bag // Ranktel</p>

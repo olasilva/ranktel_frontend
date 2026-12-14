@@ -1,8 +1,19 @@
 import { Link } from 'react-router-dom';
+import Seo from '../components/Seo.jsx';
+import { STATIC_ROUTES_BY_PATH } from '../seo/siteConfig.js';
 
 export default function ReturnsExchanges() {
+  const routeMeta = STATIC_ROUTES_BY_PATH['/returns-exchanges'];
   return (
     <main className="wrap min-h-[60vh] py-16 sm:py-24">
+      <Seo
+        title={routeMeta.title}
+        description={routeMeta.description}
+        path={routeMeta.path}
+        image={routeMeta.image}
+        imageAlt={routeMeta.imageAlt}
+        jsonLd={routeMeta.getJsonLd()}
+      />
       <p className="eyebrow">Customer assistance</p>
       <h1 className="display mt-3 text-4xl sm:text-6xl">Returns &amp; Exchanges</h1>
       <p className="mt-5 max-w-2xl text-sm leading-7 text-muted">Not the right fit? No problem. You have 7 days from the date you receive an eligible item to return or exchange it.</p>
