@@ -44,8 +44,8 @@
       "destination": "https://ranktel-backend.onrender.com/api/:path*"
     },
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/((?!api/).*)",
+      "destination": "/"
     }
   ]
 }
