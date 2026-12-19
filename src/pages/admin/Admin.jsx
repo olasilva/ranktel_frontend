@@ -82,7 +82,7 @@ function ImageField({ imageUrl, onUrlChange, onImageFileChange, disabled }) {
 
   return (
     <>
-      <label className="label sm:col-span-2">Image URL or public image path<input className="field mt-2" maxLength="2048" placeholder="https://... or clothes.png" value={imageUrl?.startsWith('data:image/') ? '' : imageUrl || ''} onChange={changeUrl} disabled={disabled} /></label>
+      <label className="label sm:col-span-2">Image URL or public image path<input className="field mt-2" maxLength="2048" placeholder="https://... or clothes.jpeg" value={imageUrl?.startsWith('data:image/') ? '' : imageUrl || ''} onChange={changeUrl} disabled={disabled} /></label>
       <label className="label sm:col-span-2">Or upload a JPEG, PNG, or WebP from this device<input className="field mt-2" type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseImage} disabled={disabled} /></label>
       {error && <p className="text-sm text-rose-400 sm:col-span-2">{error}</p>}
       {(preview || imageUrl) && <img src={preview || imageSource(imageUrl)} alt="Image preview" className="max-h-56 max-w-full object-contain sm:col-span-2" />}

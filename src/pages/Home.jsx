@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { getCatalog, getHome, getUpdates } from '../api.js';
 import { naira } from '../format.js';
@@ -15,10 +15,10 @@ import Seo from '../components/Seo.jsx';
 import { STATIC_ROUTES_BY_PATH } from '../seo/siteConfig.js';
 
 const CATS = [
-  ['Clothing', 'Denim, Outerwear & Tops', '/clothing', 'clothes.png'],
-  ['Shoes', 'Sneakers, Mules & Slides', '/shoes', 'shopping.png'],
-  ['Bags', 'Cross-Body & Travel Rig', '/bags', 'bags.png'],
-  ['Accessories', 'Belts, Hardware & Caps', '/accessories', 'clothes.png'],
+  ['Clothing', 'Denim, Outerwear & Tops', '/clothing', 'clothes.jpeg'],
+  ['Shoes', 'Sneakers, Mules & Slides', '/shoes', 'shopping.jpeg'],
+  ['Bags', 'Cross-Body & Travel Rig', '/bags', 'bags.jpg'],
+  ['Accessories', 'Belts, Hardware & Caps', '/accessories', 'clothes.jpeg'],
 ];
 const PERKS = [
   ['Store pickup in Kurudu', 'Visit our Kurudu, Abuja hub to inspect, try on, and collect your order directly.', 'Pay at store available', 'text-cobalt'],
@@ -26,16 +26,9 @@ const PERKS = [
   ['Instant Paystack pay', 'Pay online with cards, bank transfers, or USSD where available through Paystack.', 'Paystack checkout', 'text-neutral-300'],
   ['Global sourcing', 'Ranktel curates products sourced from multiple markets, including China.', 'Selected for everyone', 'text-neutral-300'],
 ];
-const SERVICE_PACKAGES = [
-  { title: 'Website design & development', summary: 'A polished, mobile-friendly online home for your business.', includes: ['Business websites', 'Online stores', 'Responsive layouts'] },
-  { title: 'Solar & inverter solutions', summary: 'Explore solar and backup-power options for your home or business.', includes: ['Solar system planning', 'Inverter and battery options', 'Installation support'] },
-  { title: 'Branding & graphic design', summary: 'Build a consistent visual identity across your customer touchpoints.', includes: ['Logo and identity design', 'Marketing graphics', 'Brand guidelines'] },
-  { title: 'Digital marketing', summary: 'Plan digital campaigns that help your business reach more customers.', includes: ['Social media content', 'Campaign planning', 'Online visibility'] },
-];
 
 export default function Home() {
   const { config } = useOutletContext();
-  const servicePackagesRef = useRef(null);
   const [arrivals, setArrivals] = useState(null);
   const [updates, setUpdates] = useState(null);
   const [arrivalsError, setArrivalsError] = useState('');
@@ -106,7 +99,7 @@ export default function Home() {
       />
       {/* Hero */}
       <section className="wrap grid gap-4 py-6 lg:grid-cols-[2fr_1fr]">
-        <Photo img="shopping.png" alt="Ranktel footwear season drop" priority className="reveal-left min-h-[360px] sm:min-h-[430px] lg:min-h-[520px]">
+        <Photo img="shopping.jpeg" alt="Ranktel footwear season drop" priority className="reveal-left min-h-[360px] sm:min-h-[430px] lg:min-h-[520px]">
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
           <div className="relative flex h-full min-h-[360px] flex-col justify-end p-5 sm:min-h-[430px] sm:p-8 lg:min-h-[520px] lg:p-10">
             <p className="label fade-in stagger-1 !text-accent">Global sourcing • Unisex style</p>
@@ -116,34 +109,8 @@ export default function Home() {
           </div>
         </Photo>
         <div className="grid gap-4">
-          <Tile img="clothes.png" name="Textured Denim Rig" price={85000} cta="Inspect unit" to="/clothing" />
-          <Tile img="shopping.png" name="Chunky White Monolith" price={55000} cta="Secure size" to="/product/chunky-white-monolith" badge="Restocked" />
-        </div>
-      </section>
-
-      <section className="wrap py-12" aria-labelledby="service-packages-heading">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="eyebrow">More than websites</p>
-            <h2 id="service-packages-heading" className="display mt-3 text-3xl sm:text-4xl">Services &amp; packages</h2>
-            <p className="mt-3 max-w-xl text-sm text-muted">Explore website, solar, branding, and digital marketing services.</p>
-          </div>
-          <div className="flex gap-2">
-            <button type="button" className="grid h-11 w-11 place-items-center text-lg" aria-label="Scroll to previous services" onClick={() => servicePackagesRef.current?.scrollBy({ left: -servicePackagesRef.current.clientWidth * 0.8, behavior: 'smooth' })}>←</button>
-            <button type="button" className="grid h-11 w-11 place-items-center text-lg" aria-label="Scroll to next services" onClick={() => servicePackagesRef.current?.scrollBy({ left: servicePackagesRef.current.clientWidth * 0.8, behavior: 'smooth' })}>→</button>
-          </div>
-        </div>
-        <div ref={servicePackagesRef} tabIndex={0} aria-label="Service packages" className="mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          {SERVICE_PACKAGES.map((service, index) => (
-            <article key={service.title} className="card-motion min-w-[82%] snap-start bg-panel p-5 sm:min-w-[calc((100%-1rem)/2)] lg:min-w-[calc((100%-2rem)/3)]">
-              <p className="label text-accent">0{index + 1} / Service</p>
-              <h3 className="mt-5 min-h-14 font-display text-lg font-bold uppercase leading-tight">{service.title}</h3>
-              <p className="mt-3 min-h-12 text-sm leading-relaxed text-muted">{service.summary}</p>
-              <ul className="mt-5 space-y-2 border-t border-line pt-4 text-xs text-neutral-300">
-                {service.includes.map((item) => <li key={item} className="flex gap-2"><span className="text-accent" aria-hidden="true">+</span>{item}</li>)}
-              </ul>
-            </article>
-          ))}
+          <Tile img="clothes.jpeg" name="Textured Denim Rig" price={85000} cta="Inspect unit" to="/clothing" />
+          <Tile img="shopping.jpeg" name="Chunky White Monolith" price={55000} cta="Secure size" to="/product/chunky-white-monolith" badge="Restocked" />
         </div>
       </section>
 
@@ -217,13 +184,13 @@ export default function Home() {
 
       {/* Manifesto */}
       <section className="wrap grid items-stretch gap-8 py-14 lg:grid-cols-[1fr_1.1fr]">
-        <Photo img="clothes.png" alt="Ranktel campaign" className="min-h-[420px]" />
+        <Photo img="clothes.jpeg" alt="Ranktel campaign" className="min-h-[420px]" />
         <div className="flex flex-col justify-center">
           <p className="eyebrow flex items-center gap-2"><i className="inline-block h-px w-6 bg-accent" />Manifesto 2026</p>
           <h2 className="display mt-4 text-3xl sm:text-5xl">“Sourced across markets.<br /><span className="text-accent">Curated for everyone.</span>”</h2>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-muted">Ranktel brings together products sourced from multiple markets, including China, with a focus on versatile unisex style for everyday wear.</p>
           <div className="mt-7 flex gap-4 bg-panel p-4">
-            <Photo img="clothes.png" alt="Ranktel Collection unisex streetwear editorial" className="h-28 w-24 shrink-0" />
+            <Photo img="clothes.jpeg" alt="Ranktel Collection unisex streetwear editorial" className="h-28 w-24 shrink-0" />
             <dl className="flex-1 space-y-2 text-xs">
               {[['Sourcing', 'Multiple markets, including China'], ['Collection', 'Clothing, footwear & accessories'], ['Style focus', 'Unisex pieces']].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3"><dt className="label !text-[9px]">{k}</dt><dd className="text-right">{v}</dd></div>
