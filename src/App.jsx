@@ -72,6 +72,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           {['clothing', 'shoes', 'bags', 'accessories', 'sale'].map((c) => <Route key={c} path={c} element={<Collection key={c} category={c} />} />)}
+          <Route path="product/chunky-white-monolith" element={<Navigate to="/shoes" replace />} />
           <Route path="product/:slug" element={<Product />} />
           <Route path="new-arrivals" element={<NewArrivals />} />
           <Route path="faq" element={<FAQ />} />

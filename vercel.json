@@ -6,6 +6,11 @@
       "source": "/faqs",
       "destination": "/faq",
       "permanent": true
+    },
+    {
+      "source": "/product/chunky-white-monolith",
+      "destination": "/shoes",
+      "permanent": true
     }
   ],
   "headers": [
