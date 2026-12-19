@@ -26,7 +26,10 @@ const PERKS = [
   ['Instant Paystack pay', 'Pay online with cards, bank transfers, or USSD where available through Paystack.', 'Paystack checkout', 'text-neutral-300'],
   ['Global sourcing', 'Ranktel curates products sourced from multiple markets, including China.', 'Selected for everyone', 'text-neutral-300'],
 ];
+<<<<<<< HEAD
 
+=======
+>>>>>>> a052fa20e43677de986e6ffc37a47df5014100b4
 export default function Home() {
   const { config } = useOutletContext();
   const [arrivals, setArrivals] = useState(null);
@@ -109,8 +112,13 @@ export default function Home() {
           </div>
         </Photo>
         <div className="grid gap-4">
+<<<<<<< HEAD
           <Tile img="clothes.jpeg" name="Textured Denim Rig" price={85000} cta="Inspect unit" to="/clothing" />
           <Tile img="shopping.jpeg" name="Chunky White Monolith" price={55000} cta="Secure size" to="/product/chunky-white-monolith" badge="Restocked" />
+=======
+          <Tile img="clothes.png" name="Textured Denim Rig" price={85000} cta="Inspect unit" to="/clothing" />
+          <Tile img="shopping.png" name="Chunky White Monolith" price={55000} cta="Secure size" to="/product/chunky-white-monolith" badge="Restocked" />
+>>>>>>> a052fa20e43677de986e6ffc37a47df5014100b4
         </div>
       </section>
 
