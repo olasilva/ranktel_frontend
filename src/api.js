@@ -33,6 +33,7 @@ export const getHome = () => req('/home');
 export const getUpdates = () => req('/updates');
 export const getCatalog = (params) => req(`/catalog?${new URLSearchParams(params)}`);
 export const getProduct = (slug) => req(`/products/${encodeURIComponent(slug)}`);
+export const validatePromo = (code, items) => post('/promo/validate', { code, items });
 export const createOrder = (body) => post('/orders', body);
 export const verifyPayment = (ref) => req(`/orders/verify/${encodeURIComponent(ref)}`);
 export const getMyOrders = () => req('/orders/mine');

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useCart } from '../CartContext.jsx';
-import { createOrder, STORE_PICKUP_ADDRESS } from '../api.js';
+import { createOrder, STORE_PICKUP_ADDRESS, validatePromo } from '../api.js';
 import { naira } from '../format.js';
 import { FREE_DELIVERY_THRESHOLD } from '../data.js';
 import StoreLocationLink from '../components/StoreLocationLink.jsx';
@@ -19,8 +19,17 @@ export default function Checkout() {
   const [delivery, setDelivery] = useState('pickup');
   const [payment, setPayment] = useState('paystack');
   const [state, setState] = useState({ busy: false, error: '' });
+  const [promoInput, setPromoInput] = useState('');
+  const [promo, setPromo] = useState(null);
+  const [promoState, setPromoState] = useState({ busy: false, error: '' });
+  const orderItems = cart.items.map((item) => ({ slug: item.slug, color: item.color, size: item.size, qty: item.qty }));
+  const cartKey = orderItems.map((item) => `${item.slug}|${item.qty}`).join(',');
 
   useEffect(() => { if (user) setForm((current) => ({ ...current, name: user.name || current.name, email: user.email || current.email })); }, [user]);
+  useEffect(() => {
+    setPromo(null);
+    setPromoState({ busy: false, error: '' });
+  }, [cartKey]);
   useEffect(() => {
     if (!config) return;
     setPayment((current) => {
@@ -40,17 +49,38 @@ export default function Checkout() {
   );
 
   const freeDeliveryThreshold = config?.freeDeliveryThreshold ?? FREE_DELIVERY_THRESHOLD;
-  const fee = delivery === 'ship' && cart.subtotal < freeDeliveryThreshold ? config?.shippingFee || 0 : 0;
-  const total = cart.subtotal + fee;
+  const subtotal = promo ? promo.subtotal : cart.subtotal;
+  const discount = promo ? promo.discount : 0;
+  const fee = delivery === 'ship' && subtotal < freeDeliveryThreshold ? config?.shippingFee || 0 : 0;
+  const total = Math.max(subtotal - discount, 0) + fee;
   const shippingReady = delivery === 'pickup' || config?.internationalShippingEnabled === true;
   const paymentReady = Boolean(config) && shippingReady && (payment === 'paystack' ? config.paystack : payment === 'store' && delivery === 'pickup');
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
+  async function applyPromo() {
+    const code = promoInput.trim();
+    if (!code) { setPromoState({ busy: false, error: 'Enter a promo code.' }); return; }
+    setPromoState({ busy: true, error: '' });
+    try {
+      const result = await validatePromo(code, orderItems);
+      setPromo(result);
+      setPromoInput(result.code);
+      setPromoState({ busy: false, error: '' });
+    } catch (error) {
+      setPromo(null);
+      setPromoState({ busy: false, error: error.message });
+    }
+  }
+  function removePromo() {
+    setPromo(null);
+    setPromoInput('');
+    setPromoState({ busy: false, error: '' });
+  }
   async function submit(event) {
     event.preventDefault();
     if (!paymentReady) return;
     setState({ busy: true, error: '' });
     try {
-      const result = await createOrder({ items: cart.items.map((item) => ({ slug: item.slug, color: item.color, size: item.size, qty: item.qty })), customer: form, delivery, payment });
+      const result = await createOrder({ items: orderItems, customer: form, delivery, payment, ...(promo ? { promoCode: promo.code } : {}) });
       if (result.authorizationUrl) { window.location.href = result.authorizationUrl; return; }
       cart.clear();
       navigate('/order-confirmed', { state: { order: result }, replace: true });
@@ -87,7 +117,37 @@ export default function Checkout() {
         {state.error && <p role="alert" className="mt-5 text-sm text-rose-400">{state.error}</p>}
         <button className="btn-cobalt mt-8 w-full py-4" disabled={state.busy || !paymentReady}>{state.busy ? payment === 'paystack' ? 'Opening Paystack…' : 'Preparing order…' : !config ? 'Checking payment options…' : !paymentReady ? 'Choose an available payment option' : payment === 'paystack' ? `Pay ${naira(total)}` : `Place order • ${naira(total)}`}</button>
       </form>
-      <aside className="h-fit border border-line bg-panel p-6"><p className="label">Order summary</p><ul className="mt-5 space-y-4">{cart.items.map((item) => <li key={`${item.slug}|${item.color}|${item.size}`} className="flex justify-between gap-3 text-sm"><span>{item.name} × {item.qty}</span><b>{naira(item.price * item.qty)}</b></li>)}</ul><div className="mt-6 border-t border-line pt-5 flex justify-between"><span>Total</span><b>{naira(total)}</b></div><Link className="mt-5 inline-block text-xs text-accent underline" to="/bag">Return to bag</Link></aside>
+      <aside className="h-fit border border-line bg-panel p-6">
+        <p className="label">Order summary</p>
+        <ul className="mt-5 space-y-4">{cart.items.map((item) => <li key={`${item.slug}|${item.color}|${item.size}`} className="flex justify-between gap-3 text-sm"><span>{item.name} × {item.qty}</span><b>{naira(item.price * item.qty)}</b></li>)}</ul>
+        <div className="mt-6 border-t border-line pt-5">
+          <label className="label" htmlFor="promo-code">Promo code</label>
+          <div className="mt-2 flex gap-2">
+            <input
+              id="promo-code"
+              className="field flex-1 uppercase"
+              placeholder="e.g. RANKTEL10"
+              value={promoInput}
+              onChange={(event) => setPromoInput(event.target.value)}
+              disabled={promoState.busy}
+            />
+            <button type="button" className="btn-line shrink-0 px-4" onClick={applyPromo} disabled={promoState.busy}>{promoState.busy ? 'Checking…' : 'Apply'}</button>
+          </div>
+          {promoState.error && <p role="alert" className="mt-2 text-xs text-rose-400">{promoState.error}</p>}
+          {promo && (
+            <div className="mt-2 flex items-center justify-between text-xs text-emerald-400">
+              <span>{promo.code} applied ({promo.percent}% off)</span>
+              <button type="button" className="text-muted underline hover:text-white" onClick={removePromo}>Remove</button>
+            </div>
+          )}
+        </div>
+        <div className="mt-5 space-y-2 border-t border-line pt-5 text-sm">
+          <div className="flex justify-between"><span className="text-muted">Subtotal</span><b>{naira(subtotal)}</b></div>
+          {discount > 0 && <div className="flex justify-between text-emerald-400"><span>Discount ({promo.code})</span><b>−{naira(discount)}</b></div>}
+          <div className="flex justify-between pt-2 text-base"><span>Total</span><b>{naira(total)}</b></div>
+        </div>
+        <Link className="mt-5 inline-block text-xs text-accent underline" to="/bag">Return to bag</Link>
+      </aside>
     </main>
   );
 }

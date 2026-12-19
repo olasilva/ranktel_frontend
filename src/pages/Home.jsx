@@ -110,7 +110,7 @@ export default function Home() {
         </Photo>
         <div className="grid gap-4">
           <Tile img="clothes.jpeg" name="Textured Denim Rig" price={85000} cta="Inspect unit" to="/clothing" />
-          <Tile img="shopping.jpeg" name="Chunky White Monolith" price={55000} cta="Secure size" to="/product/chunky-white-monolith" badge="Restocked" />
+          <Tile img="shopping.jpeg" name="Chunky White Monolith" price={55000} cta="Browse footwear" to="/shoes" badge="Restocked" />
         </div>
       </section>
 
