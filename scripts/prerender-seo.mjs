@@ -64,9 +64,11 @@ function renderPageHtml(template, page) {
     throw new Error('Could not find <!-- SEO_BODY_FALLBACK --> marker in dist/index.html.');
   }
   const head = buildHeadBlock(page);
+  // Wrap fallback HTML in <noscript> so JS-enabled browsers never flash it before React mounts.
+  const fallbackMarkup = page.bodyHtml ? `<noscript>${page.bodyHtml}</noscript>` : '';
   return template
     .replace(HEAD_RE, () => head)
-    .replace(BODY_MARKER, () => page.bodyHtml || '');
+    .replace(BODY_MARKER, () => fallbackMarkup);
 }
 
 function formatNaira(amount) {
