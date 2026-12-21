@@ -667,7 +667,7 @@ export default function Admin() {
         ? await verifyAdminOrderPayment(order.orderNo)
         : await confirmStorePayment(order.orderNo);
       const refreshedOrders = await getAdminOrders();
-      setOrders(refreshedOrders);
+      setOrders(Array.isArray(refreshedOrders) ? refreshedOrders : (refreshedOrders?.orders || []));
       setState((current) => ({
         ...current,
         error: '',

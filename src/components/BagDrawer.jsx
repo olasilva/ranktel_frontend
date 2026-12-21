@@ -88,7 +88,7 @@ export default function BagDrawer({ open, onClose, config, configError }) {
         )}
 
         {step === 'bag' && (<>
-          <div className="flex-1 overflow-y-auto p-5">
+          <div data-lenis-prevent className="flex-1 overflow-y-auto p-5">
             {cart.items.length === 0 && <p className="py-16 text-center text-sm text-muted">Your bag is empty.</p>}
             <ul className="space-y-4">
               {cart.items.map((i) => (
@@ -127,7 +127,7 @@ export default function BagDrawer({ open, onClose, config, configError }) {
         </>)}
 
         {step === 'checkout' && (
-          <form onSubmit={submit} className="flex flex-1 flex-col overflow-y-auto">
+          <form data-lenis-prevent onSubmit={submit} className="flex flex-1 flex-col overflow-y-auto">
             <div className="flex-1 space-y-4 p-5">
               <input required className="field" placeholder="Full name" autoComplete="name" value={f.name} onChange={set('name')} aria-label="Full name" />
               <div className="grid grid-cols-2 gap-3">

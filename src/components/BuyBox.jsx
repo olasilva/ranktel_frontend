@@ -7,8 +7,10 @@ import StoreLocationLink from './StoreLocationLink.jsx';
 
 export default function BuyBox({ p, config, onAdded }) {
   const cart = useCart();
-  const [color, setColor] = useState(p.colors[0]);
-  const firstOpen = p.sizes.find((s) => s.stock > 0)?.size;
+  const colors = p.colors?.length ? p.colors : [{ name: 'default', label: 'Default', hex: '#15151a' }];
+  const sizes = p.sizes || [];
+  const [color, setColor] = useState(colors[0]);
+  const firstOpen = sizes.find((s) => s.stock > 0)?.size;
   const [size, setSize] = useState(p.defaultSize ?? firstOpen);
   const wl = useWishlist();
   const wish = wl.has(p.slug);
@@ -28,8 +30,8 @@ export default function BuyBox({ p, config, onAdded }) {
       <p className="mt-6 flex items-center gap-3"><span className="text-2xl font-bold">{naira(p.price)}</span>{p.compareAt && <><s className="text-sm text-muted">{naira(p.compareAt)}</s><span className="bg-accent px-2 py-0.5 text-[10px] font-bold text-black">{off}% OFF</span></>}</p>
 
       <div className="mt-6 flex items-center justify-between"><span className="label">Color:</span><span className="text-xs">{color.label}</span></div>
-      <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(p.colors.length, 4)}, minmax(0, 1fr))` }} role="radiogroup" aria-label="Colour">
-        {p.colors.map((c) => (
+      <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(colors.length, 4)}, minmax(0, 1fr))` }} role="radiogroup" aria-label="Colour">
+        {colors.map((c) => (
           <button key={c.name} role="radio" aria-checked={c.name === color.name} onClick={() => setColor(c)} className={`flex items-center justify-center gap-2 border py-2.5 text-[10px] font-bold uppercase tracking-widest ${c.name === color.name ? 'border-cobalt bg-panel2' : 'border-line text-muted hover:text-white'}`}>
             <span className="h-3 w-3 rounded-sm border border-white/20" style={{ background: c.hex }} />{c.name}
           </button>
@@ -41,7 +43,7 @@ export default function BuyBox({ p, config, onAdded }) {
         {p.sizeChart && <button onClick={() => setGuide(true)} className="label underline hover:text-white">Size guide &amp; measurements</button>}
       </div>
       <div className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(46px, 1fr))' }} role="radiogroup" aria-label={p.sizeLabel}>
-        {p.sizes.map((s) => {
+        {sizes.map((s) => {
           const out = s.stock < 1;
           return (
             <div key={s.size} className="relative">

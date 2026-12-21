@@ -13,9 +13,28 @@ export default function Favorites() {
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    Promise.all(slugs.map((slug) => getProduct(slug).then(({ product }) => ({ slug: product.slug, name: product.name, price: product.price, img: product.images[0], kicker: product.eyebrow, colors: product.colors.map((c) => c.hex), meta: product.stockNote }))))
-      .then((result) => active && setItems(result))
-      .catch((e) => active && setError(e.message));
+    if (!slugs.length) {
+      setItems([]);
+      setError('');
+      return () => { active = false; };
+    }
+    Promise.allSettled(
+      slugs.map((slug) => getProduct(slug).then(({ product }) => ({
+        slug: product.slug,
+        name: product.name,
+        price: product.price,
+        img: product.images?.[0],
+        kicker: product.eyebrow,
+        colors: (product.colors || []).map((c) => c.hex),
+        meta: product.stockNote,
+      }))),
+    ).then((results) => {
+      if (!active) return;
+      const loaded = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+      const failedCount = results.length - loaded.length;
+      setItems(loaded);
+      setError(failedCount > 0 && loaded.length === 0 ? 'Saved products could not be loaded right now.' : '');
+    });
     return () => { active = false; };
   }, [slugs]);
   return <main className="wrap py-12 sm:py-16">
