@@ -4,7 +4,7 @@ import { useCart, useWishlist } from '../CartContext.jsx';
 import { NAV } from '../data.js';
 import { Search, Heart, Bag } from './Icons.jsx';
 import { useAuth } from '../AuthContext.jsx';
-export default function Header({ onBag }) {
+export default function Header({ onBag, onSearch }) {
   const { count } = useCart();
   const wish = useWishlist();
   const { user, signOut } = useAuth();
@@ -18,7 +18,7 @@ export default function Header({ onBag }) {
           {NAV.map(([n, to]) => <NavLink key={n} to={to} end={to === '/'} className={link}>{n}</NavLink>)}
         </nav>
         <div className="flex items-center gap-4">
-          <button aria-label="Search" className="hover:text-accent"><Search /></button>
+          <button type="button" aria-label="Search" onClick={() => { setOpen(false); onSearch?.(); }} className="hover:text-accent"><Search /></button>
           <Link to="/account" aria-label={user ? 'Your account' : 'Sign in'} className="hidden text-[11px] font-bold uppercase tracking-widest hover:text-accent sm:block">{user ? (user.name?.split(' ')[0] || 'Account') : 'Sign in'}</Link>
           <Link to="/favorites" aria-label="Favorites" className="relative hidden sm:block hover:text-accent" title="Wishlist">
             <Heart filled={wish.slugs.length > 0} />

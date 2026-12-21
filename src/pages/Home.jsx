@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { getCatalog, getHome, getUpdates } from '../api.js';
+import { getHome, getUpdates } from '../api.js';
+import { fetchAllLiveProducts, interleaveByCategory } from '../liveCatalog.js';
 import { naira } from '../format.js';
 import { TONES } from '../data.js';
 import Photo from '../components/Photo.jsx';
 import StoreLocationLink from '../components/StoreLocationLink.jsx';
 import Newsletter from '../components/Newsletter.jsx';
-import { Store, Heart } from '../components/Icons.jsx';
+import { Store, Heart, ChevronLeft, ChevronRight } from '../components/Icons.jsx';
 import { useWishlist } from '../CartContext.jsx';
 import ScrollReveal from '../components/ScrollReveal.jsx';
 import Loader from '../components/Loader.jsx';
@@ -18,7 +19,7 @@ const CATS = [
   ['Clothing', 'Denim, Outerwear & Tops', '/clothing', 'clothes.jpeg'],
   ['Shoes', 'Sneakers, Mules & Slides', '/shoes', 'shopping.jpeg'],
   ['Bags', 'Cross-Body & Travel Rig', '/bags', 'bags.jpg'],
-  ['Accessories', 'Belts, Hardware & Caps', '/accessories', 'clothes.jpeg'],
+  ['Accessories', 'Belts, Hardware & Caps', '/accessories', 'belt.png'],
 ];
 const PERKS = [
   ['Store pickup in Kurudu', 'Visit our Kurudu, Abuja hub to inspect, try on, and collect your order directly.', 'Pay at store available', 'text-cobalt'],
@@ -26,16 +27,27 @@ const PERKS = [
   ['Instant Paystack pay', 'Pay online with cards, bank transfers, or USSD where available through Paystack.', 'Paystack checkout', 'text-neutral-300'],
   ['Global sourcing', 'Ranktel curates products sourced from multiple markets, including China.', 'Selected for everyone', 'text-neutral-300'],
 ];
+const EDITORIAL_HERO_SLIDES = [
+  { id: 'editorial-main', img: 'shopping.jpeg', alt: 'Ranktel footwear season drop' },
+  { id: 'editorial-clothing', img: 'clothes.jpeg', alt: 'Ranktel unisex clothing collection' },
+  { id: 'editorial-bags', img: 'bags.jpg', alt: 'Ranktel bags and carry collection' },
+];
+
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
 
 export default function Home() {
   const { config } = useOutletContext();
   const [arrivals, setArrivals] = useState(null);
+  const [liveProducts, setLiveProducts] = useState([]);
   const [updates, setUpdates] = useState(null);
   const [arrivalsError, setArrivalsError] = useState('');
   const [updatesError, setUpdatesError] = useState('');
   const [homeNotice, setHomeNotice] = useState('');
   const [announcement, setAnnouncement] = useState(null);
   const wl = useWishlist();
+
   const showLatestUpdate = (items) => {
     const latest = items[0];
     if (!latest) return;
@@ -45,47 +57,135 @@ export default function Home() {
     setAnnouncement(latest);
   };
   const closeAnnouncement = useCallback(() => setAnnouncement(null), []);
+
   const load = async () => {
     setArrivals(null);
     setUpdates(null);
     setArrivalsError('');
     setUpdatesError('');
     setHomeNotice('');
-    try {
-      const result = await getHome();
-      if (!Array.isArray(result.arrivals)) throw new Error('The home API returned an unexpected arrivals response.');
-      setArrivals(result.arrivals);
+
+    const [homeRes, liveRes] = await Promise.allSettled([
+      getHome({ cache: 'no-store' }),
+      fetchAllLiveProducts({ force: true }),
+    ]);
+
+    const allLive = liveRes.status === 'fulfilled' && Array.isArray(liveRes.value)
+      ? liveRes.value
+      : [];
+    setLiveProducts(allLive);
+
+    const liveBySlug = new Map(allLive.map((item) => [item.slug, item]));
+    const mixedLive = interleaveByCategory(allLive, 8);
+    const reconcile = (list) => list.map((item) => {
+      const fresh = liveBySlug.get(item.slug);
+      return fresh ? { ...item, ...fresh, badge: item.badge || fresh.badge } : item;
+    });
+
+    if (homeRes.status === 'fulfilled') {
+      const result = homeRes.value;
+      if (Array.isArray(result.arrivals) && result.arrivals.length > 0) {
+        setArrivals(reconcile(result.arrivals));
+      } else if (mixedLive.length > 0) {
+        setArrivals(mixedLive);
+      } else if (Array.isArray(result.arrivals)) {
+        setArrivals(result.arrivals);
+      } else {
+        setArrivalsError('The home API returned an unexpected arrivals response.');
+      }
+
       if (Array.isArray(result.updates)) {
         setUpdates(result.updates);
         showLatestUpdate(result.updates);
+      } else {
+        try {
+          const updateResult = await getUpdates();
+          if (!Array.isArray(updateResult.updates)) throw new Error('The updates API returned an unexpected response.');
+          setUpdates(updateResult.updates);
+          showLatestUpdate(updateResult.updates);
+        } catch (updateError) {
+          setUpdates([]);
+          setUpdatesError(updateError.message || 'The updates response was unexpected.');
+        }
       }
-      else {
-        const updateResult = await getUpdates();
-        if (!Array.isArray(updateResult.updates)) throw new Error('The updates API returned an unexpected response.');
-        setUpdates(updateResult.updates);
-        showLatestUpdate(updateResult.updates);
-      }
-    } catch (homeError) {
-      setHomeNotice('Home highlights are unavailable; showing the latest clothing instead.');
-      const [catalogResult, updateResult] = await Promise.allSettled([
-        getCatalog({ category: 'clothing', sort: 'newest', page: 1, limit: 4 }),
-        getUpdates(),
-      ]);
-      if (catalogResult.status === 'fulfilled' && Array.isArray(catalogResult.value.items)) setArrivals(catalogResult.value.items);
-      else if (catalogResult.status === 'fulfilled') setArrivalsError('The catalogue API returned an unexpected response.');
-      else setArrivalsError(catalogResult.reason.message || homeError.message);
-      if (updateResult.status === 'fulfilled' && Array.isArray(updateResult.value.updates)) {
-        setUpdates(updateResult.value.updates);
-        showLatestUpdate(updateResult.value.updates);
-      }
-      else {
-        setUpdates([]);
-        setUpdatesError(updateResult.status === 'rejected' ? updateResult.reason.message : 'The updates response was unexpected.');
-      }
+      return;
+    }
+
+    setHomeNotice('Home highlights are unavailable; showing the latest live products instead.');
+    if (mixedLive.length > 0) {
+      setArrivals(mixedLive);
+    } else {
+      setArrivalsError(
+        (liveRes.status === 'rejected' && liveRes.reason?.message)
+        || homeRes.reason?.message
+        || 'Unable to load live arrivals right now.',
+      );
+    }
+
+    try {
+      const updateResult = await getUpdates();
+      if (!Array.isArray(updateResult.updates)) throw new Error('The updates response was unexpected.');
+      setUpdates(updateResult.updates);
+      showLatestUpdate(updateResult.updates);
+    } catch (updateError) {
+      setUpdates([]);
+      setUpdatesError(updateError.message || 'The updates response was unexpected.');
     }
   };
+
   const homeSeo = STATIC_ROUTES_BY_PATH['/'];
   useEffect(() => { load(); }, []);
+
+  const usableLive = useMemo(
+    () => liveProducts.filter((item) => Boolean(item?.img)),
+    [liveProducts],
+  );
+
+  const arrivalSlugs = useMemo(
+    () => new Set((arrivals || []).map((item) => item.slug)),
+    [arrivals],
+  );
+
+  const pickDistinct = useCallback((list, offset, count) => {
+    const withoutArrivals = list.filter((item) => !arrivalSlugs.has(item.slug));
+    const pool = withoutArrivals.length >= count ? withoutArrivals : list;
+    if (pool.length <= count) return pool;
+    const start = offset % pool.length;
+    const rotated = [...pool.slice(start), ...pool.slice(0, start)];
+    return rotated.slice(0, count);
+  }, [arrivalSlugs]);
+
+  const clothingTileItems = useMemo(() => {
+    const clothing = usableLive.filter((item) => String(item.category || '').toLowerCase() === 'clothing');
+    return pickDistinct(clothing, 0, 8);
+  }, [usableLive, pickDistinct]);
+
+  const shoeTileItems = useMemo(() => {
+    const shoes = usableLive.filter((item) => String(item.category || '').toLowerCase() === 'shoes');
+    return pickDistinct(shoes, 0, 8);
+  }, [usableLive, pickDistinct]);
+
+  const heroSlides = useMemo(() => {
+    const usedSlugs = new Set([
+      ...arrivalSlugs,
+      ...clothingTileItems.map((item) => item.slug),
+      ...shoeTileItems.map((item) => item.slug),
+    ]);
+    const remaining = usableLive.filter((item) => !usedSlugs.has(item.slug));
+    const pool = remaining.length > 0 ? remaining : usableLive;
+    const featuredLive = interleaveByCategory(pool, 8).map((item) => ({
+      id: `live-${item.slug}`,
+      img: item.img,
+      alt: item.name,
+      title: item.name,
+      price: item.price,
+      compareAt: item.compareAt,
+      to: `/product/${item.slug}`,
+      isLiveProduct: true,
+    }));
+
+    return featuredLive.length > 0 ? featuredLive : EDITORIAL_HERO_SLIDES;
+  }, [usableLive, arrivalSlugs, clothingTileItems, shoeTileItems]);
 
   return (
     <main>
@@ -99,18 +199,26 @@ export default function Home() {
       />
       {/* Hero */}
       <section className="wrap grid gap-4 py-6 lg:grid-cols-[2fr_1fr]">
-        <Photo img="shopping.jpeg" alt="Ranktel footwear season drop" priority className="reveal-left min-h-[360px] sm:min-h-[430px] lg:min-h-[520px]">
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
-          <div className="relative flex h-full min-h-[360px] flex-col justify-end p-5 sm:min-h-[430px] sm:p-8 lg:min-h-[520px] lg:p-10">
-            <p className="label fade-in stagger-1 !text-accent">Global sourcing • Unisex style</p>
-            <h1 className="display reveal-up stagger-2 mt-3 text-5xl sm:text-7xl">Wear<br />it<br /><span className="text-accent">your<br />way</span></h1>
-            <p className="reveal-up stagger-3 mt-4 max-w-sm text-sm text-neutral-300">New season selections curated for effortless presence, versatile fit, and everyday style.</p>
-            <div className="reveal-up stagger-4 mt-6 flex flex-wrap gap-3"><Link to="/clothing" className="btn-cobalt">Shop new arrivals →</Link><Link to="/sale" className="btn-line">Explore archive</Link></div>
-          </div>
-        </Photo>
+        <HeroSlider slides={heroSlides} />
         <div className="grid gap-4">
-          <Tile img="clothes.jpeg" name="Textured Denim Rig" price={85000} cta="Inspect unit" to="/clothing" />
-          <Tile img="shopping.jpeg" name="Chunky White Monolith" price={55000} cta="Browse footwear" to="/shoes" badge="Restocked" />
+          <SlidingTile
+            items={clothingTileItems}
+            fallbackImg="clothes.jpeg"
+            fallbackLabel="Clothing"
+            fallbackTo="/clothing"
+            cta="Shop piece"
+            badge="Clothing"
+            intervalMs={4200}
+          />
+          <SlidingTile
+            items={shoeTileItems}
+            fallbackImg="shopping.jpeg"
+            fallbackLabel="Footwear"
+            fallbackTo="/shoes"
+            cta="Shop piece"
+            badge="Footwear"
+            intervalMs={5200}
+          />
         </div>
       </section>
 
@@ -161,15 +269,21 @@ export default function Home() {
         {!arrivals && !arrivalsError && <Loader label="Loading arrivals…" className="justify-center py-12" />}
         {arrivals && (
           <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {arrivals.map((a) => (
-              <ScrollReveal key={a.slug} delay={arrivals.indexOf(a) * 80}>
+            {arrivals.map((a, index) => (
+              <ScrollReveal key={a.slug} delay={index * 80}>
               <article className="card-motion relative bg-panel">
                 <Link to={`/product/${a.slug}`} className="block">
                   <Photo img={a.img} alt={a.name} className="aspect-[4/5]" light />
                   <div className="p-4">
                     <p className="label !text-[9px]">{a.kicker}</p>
                     <h3 className="mt-2 min-h-[2.5rem] font-display text-sm font-medium uppercase leading-tight sm:text-base">{a.name}</h3>
-                    <p className="mt-3 flex items-end justify-between gap-2"><b>{naira(a.price)}</b><span className="label !text-[9px]">{a.meta}</span></p>
+                    <p className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="flex items-baseline gap-2">
+                        <b>{naira(a.price)}</b>
+                        {a.compareAt && <s className="text-xs text-muted">{naira(a.compareAt)}</s>}
+                      </span>
+                      {a.meta ? <span className="label line-clamp-1 !text-[9px]">{a.meta}</span> : <span className="label !text-[9px]">{a.category}</span>}
+                    </p>
                   </div>
                 </Link>
                 {a.badge && <span className={`absolute left-2 top-2 px-2 py-1 text-[9px] font-bold uppercase tracking-widest ${TONES[a.badge.tone]}`}>{a.badge.text}</span>}
@@ -227,15 +341,203 @@ export default function Home() {
   );
 }
 
-function Tile({ img, name, price, cta, to, badge }) {
+function HeroSlider({ slides }) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchStartX = useRef(null);
+  const count = slides.length;
+  const safeIndex = count > 0 ? index % count : 0;
+
+  useEffect(() => {
+    if (count <= 1 || paused || prefersReducedMotion()) return undefined;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      setIndex((cur) => (cur + 1) % count);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [count, paused]);
+
+  const go = (next) => setIndex((next + count) % count);
+
+  const onTouchStart = (event) => {
+    touchStartX.current = event.touches?.[0]?.clientX ?? null;
+  };
+  const onTouchEnd = (event) => {
+    if (touchStartX.current === null || count <= 1) return;
+    const endX = event.changedTouches?.[0]?.clientX;
+    if (typeof endX !== 'number') return;
+    const delta = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) > 45) go(safeIndex + (delta < 0 ? 1 : -1));
+  };
+
+  const activeSlide = slides[safeIndex];
+
   return (
-    <Photo img={img} alt={name} className="min-h-[250px]">
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-      {badge && <span className="absolute right-3 top-3 bg-cobalt px-2 py-1 text-[9px] font-bold uppercase tracking-widest">{badge}</span>}
-      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
-        <div><h3 className="font-display text-base font-bold uppercase">{name}</h3><p className="mt-1 text-sm font-semibold text-accent">{naira(price)}</p></div>
-        <Link to={to} className="label !text-white underline">{cta}</Link>
+    <div
+      className="reveal-left relative min-h-[360px] overflow-hidden bg-neutral-950 sm:min-h-[430px] lg:min-h-[520px]"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Featured Ranktel collection"
+    >
+      {/* Sliding background images */}
+      <div
+        className="absolute inset-0 flex h-full w-full transition-transform duration-700 ease-out"
+        style={{ transform: `translateX(-${safeIndex * 100}%)` }}
+      >
+        {slides.map((slide, i) => (
+          <div
+            key={slide.id}
+            className="relative h-full w-full shrink-0"
+            aria-hidden={i !== safeIndex}
+          >
+            <Photo
+              img={slide.img}
+              alt={slide.alt}
+              priority
+              light={slide.isLiveProduct}
+              className="absolute inset-0 h-full w-full"
+            />
+          </div>
+        ))}
       </div>
-    </Photo>
+
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent" />
+
+      {/* Persistent hero write-up */}
+      <div className="relative z-10 flex h-full min-h-[360px] flex-col justify-end p-5 pb-14 sm:min-h-[430px] sm:p-8 sm:pb-14 lg:min-h-[520px] lg:p-10 lg:pb-16">
+        <p className="label fade-in stagger-1 !text-accent">Global sourcing • Unisex style</p>
+        <h1 className="display reveal-up stagger-2 mt-3 text-5xl sm:text-7xl">Wear<br />it<br /><span className="text-accent">your<br />way</span></h1>
+        <p className="reveal-up stagger-3 mt-4 max-w-sm text-sm text-neutral-300">New season selections curated for effortless presence, versatile fit, and everyday style.</p>
+        <div className="reveal-up stagger-4 mt-6 flex flex-wrap gap-3">
+          <Link to="/clothing" className="btn-cobalt">Shop new arrivals →</Link>
+          <Link to="/sale" className="btn-line">Explore archive</Link>
+        </div>
+      </div>
+
+      {/* Live product price badge for the active slide */}
+      {activeSlide?.isLiveProduct && (
+        <Link
+          to={activeSlide.to}
+          className="absolute right-4 top-4 z-10 flex max-w-[65%] items-center gap-2 border border-white/15 bg-ink/80 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur hover:border-accent"
+        >
+          <span className="truncate text-white">{activeSlide.title}</span>
+          {typeof activeSlide.price === 'number' && <span className="shrink-0 text-accent">{naira(activeSlide.price)}</span>}
+        </Link>
+      )}
+
+      {count > 1 && (
+        <>
+          <div className="absolute bottom-4 left-5 z-10 flex items-center gap-2 sm:left-8 lg:left-10" role="tablist" aria-label="Hero slides">
+            {slides.map((slide, i) => (
+              <button
+                key={slide.id}
+                type="button"
+                role="tab"
+                aria-selected={i === safeIndex}
+                aria-label={`Show slide ${i + 1} of ${count}`}
+                onClick={() => go(i)}
+                className={`h-2 !rounded-full !border-0 !p-0 !shadow-none transition-all ${i === safeIndex ? 'w-7 !bg-accent' : 'w-2 !bg-white/45 hover:!bg-white/80'}`}
+              />
+            ))}
+          </div>
+          <div className="absolute bottom-3 right-4 z-10 flex items-center gap-2 sm:right-6">
+            <button type="button" onClick={() => go(safeIndex - 1)} aria-label="Previous slide" className="grid h-9 w-9 place-items-center bg-ink/70 text-white hover:text-accent">
+              <ChevronLeft />
+            </button>
+            <button type="button" onClick={() => go(safeIndex + 1)} aria-label="Next slide" className="grid h-9 w-9 place-items-center bg-ink/70 text-white hover:text-accent">
+              <ChevronRight />
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SlidingTile({ items, fallbackImg, fallbackLabel, fallbackTo, cta, badge, intervalMs = 4500 }) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = items.length;
+  const safeIndex = count > 0 ? index % count : 0;
+
+  useEffect(() => {
+    if (count <= 1 || paused || prefersReducedMotion()) return undefined;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      setIndex((cur) => (cur + 1) % count);
+    }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [count, paused, intervalMs]);
+
+  if (count === 0) {
+    return (
+      <Photo img={fallbackImg} alt={fallbackLabel} className="min-h-[250px]">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+        {badge && <span className="absolute right-3 top-3 bg-cobalt px-2 py-1 text-[9px] font-bold uppercase tracking-widest">{badge}</span>}
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
+          <div>
+            <h3 className="font-display text-base font-bold uppercase">{fallbackLabel}</h3>
+            <p className="mt-1 text-xs text-neutral-300">Collection</p>
+          </div>
+          <Link to={fallbackTo} className="label !text-white underline">Browse</Link>
+        </div>
+      </Photo>
+    );
+  }
+
+  return (
+    <div
+      className="relative min-h-[250px] overflow-hidden bg-neutral-950"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={`${badge || fallbackLabel} products`}
+    >
+      <div
+        className="flex h-full min-h-[250px] transition-transform duration-700 ease-out"
+        style={{ transform: `translateX(-${safeIndex * 100}%)` }}
+      >
+        {items.map((item, i) => (
+          <div key={item.slug} className="relative h-full min-h-[250px] w-full shrink-0" aria-hidden={i !== safeIndex}>
+            <Photo img={item.img} alt={item.name} priority light className="absolute inset-0 h-full w-full" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 pb-7">
+              <div className="min-w-0">
+                <h3 className="line-clamp-1 font-display text-base font-bold uppercase">{item.name}</h3>
+                <p className="mt-1 flex items-baseline gap-2 text-sm font-semibold text-accent">
+                  <span>{naira(item.price)}</span>
+                  {item.compareAt && <s className="text-xs font-normal text-neutral-300">{naira(item.compareAt)}</s>}
+                </p>
+              </div>
+              <Link to={`/product/${item.slug}`} tabIndex={i === safeIndex ? 0 : -1} className="label shrink-0 !text-white underline">{cta}</Link>
+            </div>
+          </div>
+        ))}
+      </div>
+      {badge && <span className="pointer-events-none absolute right-3 top-3 z-10 bg-cobalt px-2 py-1 text-[9px] font-bold uppercase tracking-widest">{badge}</span>}
+      {count > 1 && (
+        <div className="absolute bottom-2.5 left-5 z-10 flex items-center gap-1.5">
+          {items.map((item, i) => (
+            <button
+              key={item.slug}
+              type="button"
+              aria-label={`Show ${item.name}`}
+              onClick={() => setIndex(i)}
+              className={`h-1.5 !rounded-full !border-0 !p-0 !shadow-none transition-all ${i === safeIndex ? 'w-5 !bg-accent' : 'w-1.5 !bg-white/45 hover:!bg-white/80'}`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

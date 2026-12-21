@@ -29,9 +29,9 @@ export const getConfig = async () => {
   const config = await req('/config');
   return { ...config, pickup: STORE_PICKUP_ADDRESS, pickupMapUrl: STORE_PICKUP_MAP_URL };
 };
-export const getHome = () => req('/home');
+export const getHome = (opts) => req('/home', opts);
 export const getUpdates = () => req('/updates');
-export const getCatalog = (params) => req(`/catalog?${new URLSearchParams(params)}`);
+export const getCatalog = (params, opts) => req(`/catalog?${new URLSearchParams(params)}`, opts);
 export const getProduct = (slug) => req(`/products/${encodeURIComponent(slug)}`);
 export const validatePromo = (code, items) => post('/promo/validate', { code, items });
 export const createOrder = (body) => post('/orders', body);

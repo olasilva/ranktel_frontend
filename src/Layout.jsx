@@ -5,9 +5,11 @@ import { useCart } from './CartContext.jsx';
 import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import BagDrawer from './components/BagDrawer.jsx';
+import SearchModal from './components/SearchModal.jsx';
 
 export default function Layout() {
   const [bagOpen, setBagOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [config, setConfig] = useState(null);
   const [configError, setConfigError] = useState('');
   const [notice, setNotice] = useState(null);
@@ -44,7 +46,7 @@ export default function Layout() {
 
   return (
     <>
-      <Header onBag={() => setBagOpen(true)} />
+      <Header onBag={() => setBagOpen(true)} onSearch={() => setSearchOpen(true)} />
       {notice && (
         <div role="status" className={`${notice.ok ? 'bg-emerald-700' : 'bg-rose-700'} px-5 py-3 text-center text-sm`}>
           {notice.text} <button className="ml-3 underline" onClick={() => setNotice(null)}>Dismiss</button>
@@ -55,6 +57,7 @@ export default function Layout() {
       </div>
       <Footer config={config} />
       <BagDrawer open={bagOpen} onClose={() => setBagOpen(false)} config={config} configError={configError} />
+      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );
 }
