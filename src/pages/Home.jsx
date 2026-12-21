@@ -10,6 +10,7 @@ import Newsletter from '../components/Newsletter.jsx';
 import { Store, Heart, ChevronLeft, ChevronRight } from '../components/Icons.jsx';
 import { useWishlist } from '../CartContext.jsx';
 import ScrollReveal from '../components/ScrollReveal.jsx';
+import SpotlightCard from '../components/SpotlightCard.jsx';
 import Loader from '../components/Loader.jsx';
 import LatestUpdatePopup from '../components/LatestUpdatePopup.jsx';
 import Seo from '../components/Seo.jsx';
@@ -251,10 +252,12 @@ export default function Home() {
         <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {CATS.map(([t, s, to, img], i) => (
             <ScrollReveal key={t} delay={i * 80}>
+            <SpotlightCard>
             <Link to={to} className="card-motion group block bg-panel">
               <Photo img={img} alt={t} className="aspect-[4/5]" />
               <div className="flex items-center justify-between p-4"><div><h3 className="font-display text-base font-bold uppercase tracking-wide">{t}</h3><p className="mt-1 text-[11px] text-muted">{s}</p></div><span className="text-lg transition group-hover:translate-x-1" aria-hidden>↗</span></div>
             </Link>
+            </SpotlightCard>
             </ScrollReveal>
           ))}
         </div>
@@ -271,6 +274,7 @@ export default function Home() {
           <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {arrivals.map((a, index) => (
               <ScrollReveal key={a.slug} delay={index * 80}>
+              <SpotlightCard>
               <article className="card-motion relative bg-panel">
                 <Link to={`/product/${a.slug}`} className="block">
                   <Photo img={a.img} alt={a.name} className="aspect-[4/5]" light />
@@ -289,6 +293,7 @@ export default function Home() {
                 {a.badge && <span className={`absolute left-2 top-2 px-2 py-1 text-[9px] font-bold uppercase tracking-widest ${TONES[a.badge.tone]}`}>{a.badge.text}</span>}
                 <button onClick={() => wl.toggle(a.slug)} aria-pressed={wl.has(a.slug)} aria-label={`Save ${a.name} to wishlist`} className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-ink/80 ${wl.has(a.slug) ? 'text-accent' : ''}`}><Heart filled={wl.has(a.slug)} /></button>
               </article>
+              </SpotlightCard>
               </ScrollReveal>
             ))}
           </div>
@@ -412,7 +417,7 @@ function HeroSlider({ slides }) {
 
       {/* Persistent hero write-up */}
       <div className="relative z-10 flex h-full min-h-[360px] flex-col justify-end p-5 pb-14 sm:min-h-[430px] sm:p-8 sm:pb-14 lg:min-h-[520px] lg:p-10 lg:pb-16">
-        <p className="label fade-in stagger-1 !text-accent">Global sourcing • Unisex style</p>
+        <p className="label fade-in stagger-1 shiny-text">Global sourcing • Unisex style</p>
         <h1 className="display reveal-up stagger-2 mt-3 text-5xl sm:text-7xl">Wear<br />it<br /><span className="text-accent">your<br />way</span></h1>
         <p className="reveal-up stagger-3 mt-4 max-w-sm text-sm text-neutral-300">New season selections curated for effortless presence, versatile fit, and everyday style.</p>
         <div className="reveal-up stagger-4 mt-6 flex flex-wrap gap-3">

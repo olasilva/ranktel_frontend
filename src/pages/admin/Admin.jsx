@@ -11,7 +11,18 @@ import {
   updateAdminProduct, updateAdminUpdate, uploadAdminImage, verifyAdminOrderPayment,
 } from '../../api.js';
 
-const STATUSES = ['processing', 'ready_for_pickup', 'shipped', 'in_transit', 'out_for_delivery', 'completed', 'cancelled'];
+const STATUSES = ['paid', 'processing', 'ready_for_pickup', 'shipped', 'in_transit', 'out_for_delivery', 'completed', 'cancelled'];
+const ORDER_CATEGORY_MAP = {
+  incoming: new Set(['pending_payment', 'awaiting_store_payment', 'paid']),
+  taken: new Set(['processing', 'ready_for_pickup', 'shipped', 'in_transit', 'out_for_delivery']),
+  delivered: new Set(['completed']),
+};
+const ORDER_TABS = [
+  ['incoming', 'Incoming orders'],
+  ['taken', 'Taken orders'],
+  ['delivered', 'Delivered'],
+  ['all', 'All orders'],
+];
 const INVENTORY_APP_URL = import.meta.env.VITE_INVENTORY_APP_URL || 'https://dranks-frontend.vercel.app';
 const EMPTY_PRODUCT = {
   name: '', category: 'clothing', price: '', compareAt: '', stock: 'in',
@@ -20,6 +31,31 @@ const EMPTY_PRODUCT = {
 };
 const EMPTY_UPDATE = { title: '', body: '', image_url: '' };
 const CATEGORY_SIZE_TYPES = { clothing: 'alpha', shoes: 'shoe', bags: 'one', accessories: 'belt' };
+const COLOR_PRESETS = [
+  ['black', '#15151a'],
+  ['white', '#f5f5f4'],
+  ['cream', '#ebe4d5'],
+  ['grey', '#8b8d93'],
+  ['charcoal', '#3a3a40'],
+  ['navy', '#1d2a4a'],
+  ['indigo', '#2b3fe6'],
+  ['blue', '#3b82f6'],
+  ['olive', '#556b2f'],
+  ['green', '#16a34a'],
+  ['brown', '#6f4e37'],
+  ['tan', '#b8956a'],
+  ['terracotta', '#b4511f'],
+  ['red', '#dc2626'],
+  ['yellow', '#eab308'],
+  ['purple', '#7e22ce'],
+];
+const PRESET_HEX = Object.fromEntries(COLOR_PRESETS);
+
+const parseColors = (value) => (
+  Array.isArray(value)
+    ? value.map((c) => String(c || '').trim()).filter(Boolean)
+    : String(value || '').split(',').map((c) => c.trim()).filter(Boolean)
+);
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
@@ -91,6 +127,7 @@ function ImageField({ imageUrl, onUrlChange, onImageFileChange, disabled }) {
 }
 
 function ProductForm({ product, creating, saving, imageFile, onImageFileChange, onChange, onSubmit, onCancel }) {
+  const [customColor, setCustomColor] = useState('');
   const set = (field) => (event) => {
     onChange({ ...product, [field]: event.target.value });
   };
@@ -100,6 +137,34 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
       ? CATEGORY_SIZE_TYPES[category]
       : product.sizeType;
     onChange({ ...product, category, sizeType });
+  };
+  const selectedColors = parseColors(product.colors);
+  const updateColors = (nextList) => {
+    const deduped = [];
+    const seen = new Set();
+    nextList.forEach((entry) => {
+      const clean = String(entry || '').trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      deduped.push(clean);
+    });
+    onChange({ ...product, colors: deduped.join(', ') });
+  };
+  const toggleColor = (colorName) => {
+    const exists = selectedColors.some((c) => c.toLowerCase() === colorName.toLowerCase());
+    if (exists) {
+      updateColors(selectedColors.filter((c) => c.toLowerCase() !== colorName.toLowerCase()));
+    } else {
+      updateColors([...selectedColors, colorName]);
+    }
+  };
+  const addCustomColor = () => {
+    const parts = parseColors(customColor);
+    if (!parts.length) return;
+    updateColors([...selectedColors, ...parts]);
+    setCustomColor('');
   };
   return (
     <form onSubmit={(event) => onSubmit(event, imageFile)} className="mt-5 grid gap-3 border border-cobalt bg-panel p-5 sm:grid-cols-2">
@@ -131,7 +196,72 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
       )}
       <label className="label">Product label<input maxLength="80" className="field mt-2" value={product.kicker} onChange={set('kicker')} /></label>
       <label className="label">Materials / specification<input maxLength="200" className="field mt-2" value={product.spec} onChange={set('spec')} /></label>
-      <label className="label">Colors (comma-separated names)<input required className="field mt-2" placeholder="black, indigo" value={Array.isArray(product.colors) ? product.colors.join(', ') : product.colors} onChange={set('colors')} /></label>
+      <div className="space-y-2.5 sm:col-span-2">
+        <label className="label block">
+          Colors (select multiple or type comma-separated names)
+          <input
+            required
+            className="field mt-2"
+            placeholder="black, white, navy"
+            value={Array.isArray(product.colors) ? product.colors.join(', ') : product.colors}
+            onChange={set('colors')}
+          />
+        </label>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Preset product colors">
+          {COLOR_PRESETS.map(([name, hex]) => {
+            const active = selectedColors.some((c) => c.toLowerCase() === name || c.toLowerCase() === hex);
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleColor(name)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${active ? '!border-accent !bg-accent/20 text-white' : 'text-neutral-300 hover:text-white'}`}
+              >
+                <span className="h-2.5 w-2.5 rounded-full border border-white/25" style={{ background: hex }} aria-hidden="true" />
+                {name}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            className="field !w-auto min-w-[200px] flex-1 !py-1.5 text-xs"
+            placeholder="Add custom color (e.g. burgundy, sky blue)"
+            value={customColor}
+            onChange={(event) => setCustomColor(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                addCustomColor();
+              }
+            }}
+          />
+          <button type="button" className="btn-line !py-1.5 !px-3" onClick={addCustomColor}>Add color</button>
+        </div>
+        {selectedColors.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {selectedColors.map((color) => {
+              const swatch = PRESET_HEX[color.toLowerCase()] || (/^#[0-9a-f]{3,8}$/i.test(color) ? color : null);
+              return (
+                <span key={color} className="inline-flex items-center gap-1.5 border border-line bg-ink px-2.5 py-1 text-[11px] text-neutral-200">
+                  {swatch && <span className="h-2.5 w-2.5 rounded-full border border-white/25" style={{ background: swatch }} aria-hidden="true" />}
+                  <span>{color}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${color}`}
+                    onClick={() => updateColors(selectedColors.filter((c) => c !== color))}
+                    className="!border-0 !bg-transparent !p-0 !shadow-none text-muted hover:text-rose-400"
+                  >
+                    ×
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        )}
+      </div>
       <ImageField imageUrl={product.image_url} onUrlChange={(image_url) => onChange({ ...product, image_url })} onImageFileChange={onImageFileChange} disabled={saving} />
       <label className="label sm:col-span-2">Product details<textarea rows="4" maxLength="1000" className="field mt-2" placeholder="Describe fabric, fit, care, or notable features." value={product.blurb} onChange={set('blurb')} /></label>
       <div className="flex gap-2 sm:col-span-2">
@@ -188,30 +318,138 @@ function OrderTrackingForm({ order, onSave, onContact, onVerifyPayment, onConfir
     }
   };
 
+  const quickMove = async (nextStatus) => {
+    setSaving(true);
+    try {
+      await onSave(order.orderNo, {
+        status: nextStatus,
+        location: location.trim() ? { label: location.trim() } : null,
+        eta: eta ? new Date(eta).toISOString() : null,
+        note: note.trim() || null,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const items = Array.isArray(order.items) ? order.items : [];
+  const itemCount = items.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+  const fullAddress = [order.customer?.address, order.customer?.city].filter(Boolean).join(', ');
+  const isIncoming = ORDER_CATEGORY_MAP.incoming.has(order.status);
+  const isTaken = ORDER_CATEGORY_MAP.taken.has(order.status);
+
   return (
-    <article className="border border-line bg-panel p-4">
-      <div className="flex flex-wrap justify-between gap-3">
-        <b>{order.orderNo}</b>
-        <span className="text-xs uppercase text-accent">{order.status.replaceAll('_', ' ')}</span>
+    <article className="border border-line bg-panel p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <b className="text-base">{order.orderNo}</b>
+            <span className="border border-line px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-300">
+              {order.delivery === 'pickup' ? 'Store pickup' : 'Delivery'}
+            </span>
+            <span className="border border-line px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-300">
+              {order.payment || 'payment'}
+            </span>
+          </div>
+          {order.createdAt && (
+            <p className="mt-1 text-xs text-muted">
+              Placed {new Date(order.createdAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}
+            </p>
+          )}
+        </div>
+        <div className="text-right">
+          <span className={`inline-block px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest ${order.status === 'completed' ? 'bg-emerald-500/15 text-emerald-300' : order.status === 'cancelled' ? 'bg-rose-500/15 text-rose-300' : 'bg-accent/15 text-accent'}`}>
+            {order.status.replaceAll('_', ' ')}
+          </span>
+          <p className="mt-1 text-sm font-bold text-white">{naira(order.total)}</p>
+        </div>
       </div>
-      <p className="mt-2 text-xs text-muted">
-        {order.customer?.name} · {order.customer?.email} · {order.customer?.phone}
-      </p>
-      <p className="mt-1 text-xs text-muted">
-        {order.customer?.address && `${order.customer.address}, `}{order.customer?.city} · {order.delivery} · {order.payment} · {naira(order.total)}
-      </p>
-      <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-        Order code: <b className="text-neutral-200">{order.orderNo}</b>
-        <CopyTrackingCode trackingId={order.orderNo} label="order code" />
-        · Tracking code: <b className="text-neutral-200">{order.trackingId || 'Not assigned'}</b>
-        {order.trackingId && <CopyTrackingCode trackingId={order.trackingId} />}
-      </p>
-      {order.items?.length > 0 && (
-        <ul className="mt-3 space-y-1 text-xs text-neutral-300">
-          {order.items.map((item, index) => <li key={`${item.slug || item.name}-${index}`}>{item.name} · {item.color} · size {item.size} · × {item.qty} · {naira(item.unitPrice)}</li>)}
-        </ul>
-      )}
-      <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={submit}>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div className="border border-line bg-ink/40 p-3.5">
+          <p className="label !text-[9px] text-accent">Customer details</p>
+          <dl className="mt-2.5 space-y-1.5 text-xs">
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">Name</dt>
+              <dd className="text-right font-semibold text-neutral-100">{order.customer?.name || '—'}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">Phone</dt>
+              <dd className="text-right">
+                {order.customer?.phone ? (
+                  <a href={`tel:${order.customer.phone}`} className="text-accent underline">{order.customer.phone}</a>
+                ) : '—'}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">Email</dt>
+              <dd className="text-right">
+                {order.customer?.email ? (
+                  <a href={`mailto:${order.customer.email}`} className="text-neutral-200 underline hover:text-accent">{order.customer.email}</a>
+                ) : '—'}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">Address</dt>
+              <dd className="text-right text-neutral-200">
+                {fullAddress || (order.delivery === 'pickup' ? 'Kurudu store pickup' : '—')}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3 border-t border-line/60 pt-1.5">
+              <dt className="text-muted">Codes</dt>
+              <dd className="flex flex-wrap items-center justify-end gap-2 text-neutral-200">
+                <span>{order.orderNo}</span>
+                <CopyTrackingCode trackingId={order.orderNo} label="order code" />
+                {order.trackingId && (
+                  <>
+                    <span>· {order.trackingId}</span>
+                    <CopyTrackingCode trackingId={order.trackingId} />
+                  </>
+                )}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="border border-line bg-ink/40 p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="label !text-[9px] text-accent">Items ordered ({itemCount})</p>
+            <span className="text-xs font-semibold text-white">{naira(order.total)}</span>
+          </div>
+          {items.length > 0 ? (
+            <ul className="mt-2.5 divide-y divide-line/60 text-xs">
+              {items.map((item, index) => {
+                const qty = Number(item.qty) || 1;
+                const unitPrice = Number(item.unitPrice) || 0;
+                return (
+                  <li key={`${item.slug || item.name}-${index}`} className="flex items-start justify-between gap-3 py-1.5 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-neutral-100">{item.name}</p>
+                      <p className="text-[11px] text-muted">
+                        {[item.colorLabel || item.color, item.size ? `Size ${item.size}` : '', `Qty ${qty}`].filter(Boolean).join(' · ')}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="font-semibold text-neutral-100">{naira(unitPrice * qty)}</p>
+                      {qty > 1 && <p className="text-[10px] text-muted">{naira(unitPrice)} each</p>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mt-2 text-xs text-muted">No items listed on this order.</p>
+          )}
+          {(order.discount > 0 || order.shippingFee > 0 || order.promoCode) && (
+            <div className="mt-2.5 space-y-1 border-t border-line/60 pt-2 text-[11px] text-muted">
+              {order.promoCode && <p className="flex justify-between"><span>Promo ({order.promoCode})</span><span>{order.discount ? `-${naira(order.discount)}` : 'Applied'}</span></p>}
+              {order.shippingFee > 0 && <p className="flex justify-between"><span>Shipping</span><span>{naira(order.shippingFee)}</span></p>}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <form className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2" onSubmit={submit}>
         <label className="label">Status
           <select className="field mt-2" value={status} onChange={(event) => setStatus(event.target.value)}>
             {!STATUSES.includes(order.status) && <option value={order.status} disabled>{order.status.replaceAll('_', ' ')}</option>}
@@ -227,8 +465,18 @@ function OrderTrackingForm({ order, onSave, onContact, onVerifyPayment, onConfir
         <label className="label">Customer update
           <input className="field mt-2" maxLength="300" placeholder="Optional delivery note" value={note} onChange={(event) => setNote(event.target.value)} />
         </label>
-        <div className="flex flex-wrap gap-4 sm:col-span-2">
-          <button className="text-xs text-accent underline disabled:opacity-50" disabled={saving}>{saving ? 'Saving…' : 'Save tracking update'}</button>
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+          <button className="btn-cobalt !py-2 !px-4" disabled={saving}>{saving ? 'Saving…' : 'Save tracking update'}</button>
+          {isIncoming && (
+            <button type="button" className="btn-line !py-2 !px-4" disabled={saving} onClick={() => quickMove('processing')}>
+              Mark as taken
+            </button>
+          )}
+          {isTaken && (
+            <button type="button" className="btn-line !py-2 !px-4" disabled={saving} onClick={() => quickMove('completed')}>
+              Mark as delivered
+            </button>
+          )}
           <button type="button" className="text-xs text-accent underline" onClick={() => onContact(order)}>Contact customer</button>
           {order.payment === 'paystack' && order.status === 'pending_payment' && (
             <button type="button" className="text-xs text-accent underline disabled:opacity-50" disabled={paymentBusy} onClick={() => onVerifyPayment(order)}>
@@ -250,9 +498,12 @@ export default function Admin() {
   const { user, signIn, signOut } = useAuth();
   const [credentials, setCredentials] = useState({ email: '', password: '' });
   const [products, setProducts] = useState([]);
+  const [productSearch, setProductSearch] = useState('');
+  const [productCategoryFilter, setProductCategoryFilter] = useState('all');
   const [updates, setUpdates] = useState([]);
   const [updatesError, setUpdatesError] = useState('');
   const [orders, setOrders] = useState([]);
+  const [orderTab, setOrderTab] = useState('incoming');
   const [selected, setSelected] = useState(null);
   const [selectedUpdate, setSelectedUpdate] = useState(null);
   const [creating, setCreating] = useState(false);
@@ -477,28 +728,106 @@ export default function Admin() {
         </div>
       </section>
       <section className="mt-10">
-        <div className="flex items-center justify-between gap-3"><p className="label">Products</p><button className="btn-cobalt" onClick={() => { setSelected({ ...EMPTY_PRODUCT }); setProductImageFile(null); setCreating(true); }}>Add product</button></div>
-        <div className="mt-3 overflow-x-auto border border-line">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="bg-panel2 text-xs uppercase tracking-wider text-muted"><tr><th className="p-3">Product</th><th className="p-3">Category / sizes</th><th className="p-3">Price</th><th className="p-3">Stock state</th><th className="p-3">Details</th><th className="p-3" /></tr></thead>
-            <tbody>{products.map((product) => (
-              <tr key={product.slug} className="border-t border-line">
-                <td className="p-3"><b>{product.name}</b><p className="mt-1 text-xs text-muted">{product.kicker}</p></td>
-                <td className="p-3 text-muted">{product.category} · {product.sizeType}{product.sizeType === 'shoe' ? ` ${product.rangeStart}–${product.rangeEnd}` : ''}</td>
-                <td className="p-3">{naira(product.price)}{product.compareAt && <p className="text-xs text-muted line-through">{naira(product.compareAt)}</p>}</td>
-                <td className="p-3">{product.stock || 'in'}</td>
-                <td className="max-w-xs p-3 text-xs text-muted">
-                  {product.spec && <p>{product.spec}</p>}
-                  {product.blurb && <p className="mt-1">{product.blurb}</p>}
-                  {!product.spec && !product.blurb && <p>—</p>}
-                  <p className="mt-1">Colors: {Array.isArray(product.colors) ? product.colors.join(', ') : product.colors}</p>
-                </td>
-                <td className="p-3 text-right"><div className="flex justify-end gap-3"><button className="text-accent underline" onClick={() => editProduct(product)}>Edit</button><button className="text-rose-400 underline" onClick={() => archiveProduct(product)}>Remove</button></div></td>
-              </tr>
-            ))}</tbody>
-          </table>
-          {!products.length && !state.loading && <p className="p-4 text-sm text-muted">No products in the catalogue.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="label">Products ({products.length})</p>
+          <button className="btn-cobalt" onClick={() => { setSelected({ ...EMPTY_PRODUCT }); setProductImageFile(null); setCreating(true); }}>Add product</button>
         </div>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <input
+            type="search"
+            className="field min-w-[220px] flex-1"
+            placeholder="Search products by name, category, color, or details…"
+            aria-label="Search admin products"
+            value={productSearch}
+            onChange={(event) => setProductSearch(event.target.value)}
+          />
+          <select
+            aria-label="Filter products by category"
+            className="field !w-auto"
+            value={productCategoryFilter}
+            onChange={(event) => setProductCategoryFilter(event.target.value)}
+          >
+            <option value="all">All categories</option>
+            {['clothing', 'shoes', 'bags', 'accessories', 'sale'].map((category) => (
+              <option key={category} value={category}>{category}</option>
+            ))}
+          </select>
+          {(productSearch || productCategoryFilter !== 'all') && (
+            <button
+              type="button"
+              className="btn-line !py-2 !px-3"
+              onClick={() => { setProductSearch(''); setProductCategoryFilter('all'); }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        {(() => {
+          const query = productSearch.trim().toLowerCase();
+          const filteredProducts = products.filter((product) => {
+            if (productCategoryFilter !== 'all' && String(product.category || '').toLowerCase() !== productCategoryFilter) {
+              return false;
+            }
+            if (!query) return true;
+            const colorsText = Array.isArray(product.colors) ? product.colors.join(' ') : product.colors;
+            const haystack = [
+              product.name,
+              product.category,
+              product.kicker,
+              product.spec,
+              product.blurb,
+              product.slug,
+              colorsText,
+            ].filter(Boolean).join(' ').toLowerCase();
+            return query.split(/\s+/).filter(Boolean).every((token) => haystack.includes(token));
+          });
+          return (
+            <>
+              {(productSearch || productCategoryFilter !== 'all') && (
+                <p className="mt-2 text-xs text-muted">Showing {filteredProducts.length} of {products.length} products</p>
+              )}
+              <div className="mt-3 overflow-x-auto border border-line">
+                <table className="w-full min-w-[760px] text-left text-sm">
+                  <thead className="bg-panel2 text-xs uppercase tracking-wider text-muted"><tr><th className="p-3">Product</th><th className="p-3">Category / sizes</th><th className="p-3">Price</th><th className="p-3">Stock state</th><th className="p-3">Details</th><th className="p-3" /></tr></thead>
+                  <tbody>{filteredProducts.map((product) => {
+                    const colorList = parseColors(product.colors);
+                    return (
+                      <tr key={product.slug} className="border-t border-line">
+                        <td className="p-3"><b>{product.name}</b><p className="mt-1 text-xs text-muted">{product.kicker}</p></td>
+                        <td className="p-3 text-muted">{product.category} · {product.sizeType}{product.sizeType === 'shoe' ? ` ${product.rangeStart}–${product.rangeEnd}` : ''}</td>
+                        <td className="p-3">{naira(product.price)}{product.compareAt && <p className="text-xs text-muted line-through">{naira(product.compareAt)}</p>}</td>
+                        <td className="p-3">{product.stock || 'in'}</td>
+                        <td className="max-w-xs p-3 text-xs text-muted">
+                          {product.spec && <p>{product.spec}</p>}
+                          {product.blurb && <p className="mt-1">{product.blurb}</p>}
+                          {!product.spec && !product.blurb && <p>—</p>}
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            <span>Colors:</span>
+                            {colorList.map((color) => {
+                              const swatch = PRESET_HEX[color.toLowerCase()] || (/^#[0-9a-f]{3,8}$/i.test(color) ? color : null);
+                              return (
+                                <span key={color} className="inline-flex items-center gap-1 border border-line px-1.5 py-0.5 text-[10px] text-neutral-200">
+                                  {swatch && <span className="h-2 w-2 rounded-full border border-white/20" style={{ background: swatch }} aria-hidden="true" />}
+                                  {color}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </td>
+                        <td className="p-3 text-right"><div className="flex justify-end gap-3"><button className="text-accent underline" onClick={() => editProduct(product)}>Edit</button><button className="text-rose-400 underline" onClick={() => archiveProduct(product)}>Remove</button></div></td>
+                      </tr>
+                    );
+                  })}</tbody>
+                </table>
+                {!filteredProducts.length && !state.loading && (
+                  <p className="p-4 text-sm text-muted">
+                    {products.length ? 'No products match your search.' : 'No products in the catalogue.'}
+                  </p>
+                )}
+              </div>
+            </>
+          );
+        })()}
       </section>
       {selected && <ProductForm key={creating ? 'new-product' : selected.slug} product={selected} creating={creating} saving={savingProduct} imageFile={productImageFile} onImageFileChange={setProductImageFile} onChange={setSelected} onSubmit={saveProduct} onCancel={() => { setSelected(null); setCreating(false); setProductImageFile(null); }} />}
       <section className="mt-12">
@@ -523,23 +852,56 @@ export default function Admin() {
       </section>
       {selectedUpdate && <UpdateForm key={creatingUpdate ? 'new-update' : selectedUpdate.id} update={selectedUpdate} creating={creatingUpdate} saving={savingUpdate} imageFile={updateImageFile} onImageFileChange={setUpdateImageFile} onChange={setSelectedUpdate} onSubmit={saveUpdate} onCancel={() => { setSelectedUpdate(null); setCreatingUpdate(false); setUpdateImageFile(null); }} />}
       <section className="mt-12">
-        <p className="label">Orders &amp; live tracking updates</p>
-        {state.loading ? <Loader label="Loading orders…" className="mt-4" /> : (
-          <div className="mt-3 space-y-3">
-            {orders.map((order) => (
-              <OrderTrackingForm
-                key={order.orderNo}
-                order={order}
-                onSave={acknowledge}
-                onContact={contactOrder}
-                onVerifyPayment={(item) => resolvePayment(item, 'paystack')}
-                onConfirmPayment={(item) => resolvePayment(item, 'store')}
-                paymentBusy={paymentAction.startsWith(`${order.orderNo}:`)}
-              />
-            ))}
-            {!orders.length && <p className="text-sm text-muted">No orders to display.</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="label">Orders &amp; live tracking updates</p>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Order categories">
+            {ORDER_TABS.map(([key, label]) => {
+              const count = key === 'all'
+                ? orders.length
+                : orders.filter((order) => ORDER_CATEGORY_MAP[key]?.has(order.status)).length;
+              const active = orderTab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setOrderTab(key)}
+                  className={`px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] ${active ? '!border-cobalt !bg-cobalt text-white' : 'text-neutral-300 hover:text-white'}`}
+                >
+                  {label} ({count})
+                </button>
+              );
+            })}
           </div>
-        )}
+        </div>
+        {state.loading ? <Loader label="Loading orders…" className="mt-4" /> : (() => {
+          const visibleOrders = orderTab === 'all'
+            ? orders
+            : orders.filter((order) => ORDER_CATEGORY_MAP[orderTab]?.has(order.status));
+          return (
+            <div className="mt-4 space-y-4">
+              {visibleOrders.map((order) => (
+                <OrderTrackingForm
+                  key={order.orderNo}
+                  order={order}
+                  onSave={acknowledge}
+                  onContact={contactOrder}
+                  onVerifyPayment={(item) => resolvePayment(item, 'paystack')}
+                  onConfirmPayment={(item) => resolvePayment(item, 'store')}
+                  paymentBusy={paymentAction.startsWith(`${order.orderNo}:`)}
+                />
+              ))}
+              {!visibleOrders.length && (
+                <p className="border border-line bg-panel p-5 text-sm text-muted">
+                  {orders.length
+                    ? `No ${ORDER_TABS.find(([key]) => key === orderTab)?.[1].toLowerCase() || 'orders'} right now.`
+                    : 'No orders to display.'}
+                </p>
+              )}
+            </div>
+          );
+        })()}
       </section>
       <section className="mt-12 max-w-2xl"><p className="label">Customer outreach</p><form onSubmit={send} className="mt-3 space-y-3 border border-line bg-panel p-5"><input required type="email" className="field" placeholder="Customer email" value={message.email} onChange={(e) => setMessage({ ...message, email: e.target.value })} /><input required className="field" placeholder="Subject" value={message.subject} onChange={(e) => setMessage({ ...message, subject: e.target.value })} /><textarea required rows="5" className="field" placeholder="Message" value={message.body} onChange={(e) => setMessage({ ...message, body: e.target.value })} /><button className="btn-cobalt">Reach out to customer</button></form></section>
       <section className="mt-12">

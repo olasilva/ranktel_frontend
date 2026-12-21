@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import Lenis from 'lenis';
 import { getConfig, verifyPayment } from './api.js';
 import { useCart } from './CartContext.jsx';
 import Header from './components/Header.jsx';
@@ -14,7 +15,36 @@ export default function Layout() {
   const [configError, setConfigError] = useState('');
   const [notice, setNotice] = useState(null);
   const { pathname } = useLocation();
+  const lenisRef = useRef(null);
   const cart = useCart();
+
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - 2 ** (-10 * t)),
+      smoothWheel: true,
+      touchMultiplier: 1.4,
+    });
+    lenisRef.current = lenis;
+    let rafId = 0;
+    const raf = (time) => {
+      lenis.raf(time);
+      rafId = window.requestAnimationFrame(raf);
+    };
+    rafId = window.requestAnimationFrame(raf);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      lenis.destroy();
+      if (lenisRef.current === lenis) lenisRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!lenisRef.current) return;
+    if (bagOpen || searchOpen) lenisRef.current.stop();
+    else lenisRef.current.start();
+  }, [bagOpen, searchOpen]);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('checkout') !== '1') return;
     window.history.replaceState({}, '', window.location.pathname);
@@ -28,7 +58,10 @@ export default function Layout() {
       .catch((error) => { if (active) setConfigError(error.message); });
     return () => { active = false; };
   }, []);
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true });
+    else window.scrollTo(0, 0);
+  }, [pathname]);
 
   // Returning from Paystack: confirm the payment with the server.
   useEffect(() => {

@@ -165,7 +165,7 @@ export default function SearchModal({ open, onClose }) {
           })}
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto p-4 sm:p-5">
+        <div data-lenis-prevent className="max-h-[60vh] overflow-y-auto p-4 sm:p-5">
           {loading && items.length === 0 && (
             <Loader label="Loading live products…" className="justify-center py-12" />
           )}

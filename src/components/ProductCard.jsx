@@ -4,6 +4,7 @@ import { useWishlist } from '../CartContext.jsx';
 import { naira } from '../format.js';
 import { TONES } from '../data.js';
 import Photo from './Photo.jsx';
+import SpotlightCard from './SpotlightCard.jsx';
 import { Chevron, Heart } from './Icons.jsx';
 
 export default function ProductCard({ it }) {
@@ -13,7 +14,8 @@ export default function ProductCard({ it }) {
   const details = [it.blurb, it.meta].map((value) => String(value || '').trim()).filter(Boolean);
 
   return (
-    <article className="card-motion group relative self-start bg-panel">
+    <SpotlightCard className="self-start">
+      <article className="card-motion group relative bg-panel">
       <Link to={`/product/${it.slug}`} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
         <Photo img={it.img} alt={it.name} className="aspect-[4/5]" light />
         <div className="p-3 sm:p-4">
@@ -47,5 +49,6 @@ export default function ProductCard({ it }) {
       {it.badge && <span className={`absolute left-2 top-2 px-2 py-1 text-[9px] font-bold uppercase tracking-widest ${TONES[it.badge.tone]}`}>{it.badge.text}</span>}
       <button onClick={() => wl.toggle(it.slug)} aria-pressed={on} aria-label={on ? `Remove ${it.name} from wishlist` : `Save ${it.name} to wishlist`} className={`absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-ink/80 hover:bg-ink ${on ? 'text-accent' : ''}`}><Heart filled={on} /></button>
     </article>
+    </SpotlightCard>
   );
 }
