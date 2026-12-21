@@ -223,6 +223,23 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Same-day try-on & pickup banner */}
+      <section className="wrap pb-4">
+        <div className="relative overflow-hidden border border-line bg-panel p-6 sm:p-8 lg:flex lg:items-center lg:justify-between lg:gap-8">
+          <div className="max-w-2xl">
+            <p className="eyebrow">Same-day store pickup</p>
+            <h2 className="display mt-2 text-2xl sm:text-4xl">Try it on. <span className="text-accent">Pick it up today</span></h2>
+            <p className="mt-3 text-sm leading-relaxed text-neutral-300">
+              Not sure of your size? Visit any of our shops and try it on before paying. Order online and get your order the same day.
+            </p>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3 lg:mt-0 lg:shrink-0">
+            <Link to="/our-stores" className="btn-cobalt">Visit our shops →</Link>
+            <Link to="/clothing" className="btn-line">Order online</Link>
+          </div>
+        </div>
+      </section>
+
       <section className="wrap py-12" aria-labelledby="latest-updates-heading">
         <p className="eyebrow">From Ranktel</p>
         <h2 id="latest-updates-heading" className="display mt-3 text-3xl sm:text-4xl">Latest updates</h2>
@@ -419,8 +436,7 @@ function HeroSlider({ slides }) {
       <div className="relative z-10 flex h-full min-h-[360px] flex-col justify-end p-5 pb-14 sm:min-h-[430px] sm:p-8 sm:pb-14 lg:min-h-[520px] lg:p-10 lg:pb-16">
         <p className="label fade-in stagger-1 shiny-text">Global sourcing • Unisex style</p>
         <h1 className="display reveal-up stagger-2 mt-3 text-5xl sm:text-7xl">Wear<br />it<br /><span className="text-accent">your<br />way</span></h1>
-        <p className="reveal-up stagger-3 mt-4 max-w-sm text-sm text-neutral-300">New season selections curated for effortless presence, versatile fit, and everyday style.</p>
-        <div className="reveal-up stagger-4 mt-6 flex flex-wrap gap-3">
+        <div className="reveal-up stagger-3 mt-6 flex flex-wrap gap-3">
           <Link to="/clothing" className="btn-cobalt">Shop new arrivals →</Link>
           <Link to="/sale" className="btn-line">Explore archive</Link>
         </div>
