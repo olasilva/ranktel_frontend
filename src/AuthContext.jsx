@@ -16,13 +16,7 @@ export function AuthProvider({ children }) {
   const signUp = async (credentials) => save(await register(credentials));
   const signOut = () => { localStorage.removeItem(authTokenKey); localStorage.removeItem('ranktel-auth-user'); setUser(null); };
   const refresh = async () => { const result = await getMe(); setUser(result.user); return result.user; };
-  const updateUser = (patch) => setUser((current) => {
-    if (!current) return current;
-    const next = { ...current, ...patch };
-    try { localStorage.setItem('ranktel-auth-user', JSON.stringify(next)); } catch { /* ignore */ }
-    return next;
-  });
-  const value = useMemo(() => ({ user, signIn, signUp, signOut, refresh, updateUser }), [user]);
+  const value = useMemo(() => ({ user, signIn, signUp, signOut, refresh }), [user]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 export const useAuth = () => useContext(Ctx);

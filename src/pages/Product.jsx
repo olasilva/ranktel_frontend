@@ -10,7 +10,6 @@ import Loader from '../components/Loader.jsx';
 import Seo from '../components/Seo.jsx';
 import { buildProductSchema } from '../seo/siteConfig.js';
 import { naira } from '../format.js';
-import { recordRecentlyViewed } from '../accountStorage.js';
 
 export default function Product() {
   const { slug } = useParams();
@@ -19,9 +18,6 @@ export default function Product() {
   const [error, setError] = useState('');
   const load = () => { setData(null); setError(''); getProduct(slug).then(setData).catch((e) => setError(e.message)); };
   useEffect(load, [slug]);
-  useEffect(() => {
-    if (data?.product) recordRecentlyViewed(data.product);
-  }, [data?.product]);
 
   if (error) return (
     <div className="wrap py-32 text-center">
