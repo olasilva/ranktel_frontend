@@ -22,6 +22,7 @@ import ReturnsExchanges from './pages/ReturnsExchanges.jsx';
 import PrivacyPolicy from './pages/PrivacyPolicy.jsx';
 import TermsOfService from './pages/TermsOfService.jsx';
 import { useAuth } from './AuthContext.jsx';
+import Loader from './components/Loader.jsx';
 
 const NotFound = () => (
   <div className="wrap py-32 text-center">
@@ -36,7 +37,8 @@ const NotFound = () => (
   </div>
 );
 const AccountGate = () => {
-  const { user } = useAuth();
+  const { user, sessionReady } = useAuth();
+  if (!sessionReady) return <Loader label="Checking session…" className="wrap justify-center py-40" />;
   return user ? <Account /> : <Auth />;
 };
 

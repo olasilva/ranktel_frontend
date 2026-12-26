@@ -130,7 +130,9 @@ export default function Account() {
 
   useEffect(() => {
     loadAccount()
-      .catch((e) => setError(e.message))
+      .catch((e) => {
+        if (e?.status !== 401) setError(e.message);
+      })
       .finally(() => setLoading(false));
   }, [loadAccount]);
 
@@ -138,7 +140,9 @@ export default function Account() {
   useEffect(() => {
     if (!hasActiveOrders) return undefined;
     const intervalId = window.setInterval(() => {
-      updateOrders().catch((e) => setError(e.message));
+      updateOrders().catch((e) => {
+        if (e?.status !== 401) setError(e.message);
+      });
     }, TRACKING_REFRESH_MS);
     return () => window.clearInterval(intervalId);
   }, [hasActiveOrders, updateOrders]);
@@ -149,7 +153,7 @@ export default function Account() {
     try {
       await loadAccount();
     } catch (e) {
-      setError(e.message);
+      if (e?.status !== 401) setError(e.message);
     } finally {
       setRefreshing(false);
     }

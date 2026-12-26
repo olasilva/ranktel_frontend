@@ -1,8 +1,50 @@
 const TOKEN_KEY = 'ranktel-auth-token';
+const REFRESH_TOKEN_KEY = 'ranktel-auth-refresh-token';
+const USER_KEY = 'ranktel-auth-user';
+const AUTH_EXPIRED_EVENT = 'ranktel:auth-expired';
+const SKIP_AUTH_REFRESH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/forgot-password', '/auth/reset-password'];
 export const STORE_PICKUP_ADDRESS = 'Shop 12, Muneerat Plaza, Nyanya-Karshi Road, Kurudu';
 export const STORE_PICKUP_MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(STORE_PICKUP_ADDRESS)}`;
 
-async function req(path, opts) {
+let refreshPromise = null;
+
+function notifyAuthExpired() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
+  }
+}
+
+async function tryRefreshSession() {
+  const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+  if (!refreshToken) return null;
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const res = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.token) return null;
+        localStorage.setItem(TOKEN_KEY, data.token);
+        if (data.refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken);
+        if (data.user) localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+        return data.token;
+      } catch {
+        return null;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+  }
+  return refreshPromise;
+}
+
+async function req(path, opts, retried = false) {
   const token = localStorage.getItem(TOKEN_KEY);
   const rawBody = (typeof FormData !== 'undefined' && opts?.body instanceof FormData)
     || (typeof Blob !== 'undefined' && opts?.body instanceof Blob);
@@ -12,6 +54,15 @@ async function req(path, opts) {
     ...opts?.headers,
   };
   const res = await fetch(`/api${path}`, { ...opts, headers });
+  if (res.status === 401 && token && !SKIP_AUTH_REFRESH_PATHS.some((prefix) => path.startsWith(prefix))) {
+    if (!retried) {
+      const nextToken = await tryRefreshSession();
+      if (nextToken) {
+        return req(path, { ...opts, headers: { ...opts?.headers, Authorization: `Bearer ${nextToken}` } }, true);
+      }
+    }
+    notifyAuthExpired();
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const message = data.error || data.message || `Request failed for /api${path}.`;
@@ -45,6 +96,9 @@ export const login = (body) => post('/auth/login', body);
 export const requestPasswordReset = (email) => post('/auth/forgot-password', { email });
 export const getMe = () => req('/auth/me');
 export const authTokenKey = TOKEN_KEY;
+export const authRefreshTokenKey = REFRESH_TOKEN_KEY;
+export const authUserKey = USER_KEY;
+export const authExpiredEvent = AUTH_EXPIRED_EVENT;
 export const getAdminProducts = () => adminReq('/admin/products');
 export const createAdminProduct = (body) => adminPost('/admin/products', body);
 export const getAdminUpdates = () => adminReq('/admin/updates');
