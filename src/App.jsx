@@ -6,6 +6,7 @@ import Home from './pages/Home.jsx';
 import Collection from './pages/Collection.jsx';
 import Product from './pages/Product.jsx';
 import Auth from './pages/Auth.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
 import Account from './pages/Account.jsx';
 import Admin from './pages/admin/Admin.jsx';
 import Bag from './pages/Bag.jsx';
@@ -91,6 +92,8 @@ export default function App() {
           <Route path="account" element={<AccountGate />} />
           <Route path="account/profile" element={<AccountGate />} />
           <Route path="account/create" element={<Auth create />} />
+          <Route path="account/forgot-password" element={<ForgotPassword />} />
+          <Route path="forgot-password" element={<Navigate to="/account/forgot-password" replace />} />
           <Route path="admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
         </Route>

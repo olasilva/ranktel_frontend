@@ -7,6 +7,7 @@ import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import BagDrawer from './components/BagDrawer.jsx';
 import SearchModal from './components/SearchModal.jsx';
+import ServiceRatingPopup from './components/ServiceRatingPopup.jsx';
 
 export default function Layout() {
   const [bagOpen, setBagOpen] = useState(false);
@@ -14,6 +15,7 @@ export default function Layout() {
   const [config, setConfig] = useState(null);
   const [configError, setConfigError] = useState('');
   const [notice, setNotice] = useState(null);
+  const [ratedOrderNo, setRatedOrderNo] = useState('');
   const { pathname } = useLocation();
   const lenisRef = useRef(null);
   const cart = useCart();
@@ -70,7 +72,11 @@ export default function Layout() {
     window.history.replaceState({}, '', window.location.pathname);
     verifyPayment(ref)
       .then((r) => {
-        if (r.status === 'paid') { cart.clear(); setNotice({ ok: true, text: `Payment received. Order ${r.orderNo} is confirmed${r.trackingId ? ` (tracking ${r.trackingId})` : ''}.` }); }
+        if (r.status === 'paid') {
+          cart.clear();
+          setNotice({ ok: true, text: `Payment received. Order ${r.orderNo} is confirmed${r.trackingId ? ` (tracking ${r.trackingId})` : ''}.` });
+          setRatedOrderNo(r.orderNo || 'Order');
+        }
         else setNotice({ ok: false, text: `Order ${r.orderNo} is not paid yet. Your bag is still saved.` });
       })
       .catch((e) => setNotice({ ok: false, text: e.message }));
@@ -91,6 +97,7 @@ export default function Layout() {
       <Footer config={config} />
       <BagDrawer open={bagOpen} onClose={() => setBagOpen(false)} config={config} configError={configError} />
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <ServiceRatingPopup open={Boolean(ratedOrderNo)} onClose={() => setRatedOrderNo('')} orderNo={ratedOrderNo} />
     </>
   );
 }

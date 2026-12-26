@@ -9,6 +9,7 @@ import { Close } from './Icons.jsx';
 import { useAuth } from '../AuthContext.jsx';
 import CopyTrackingCode from './CopyTrackingCode.jsx';
 import StoreLocationLink from './StoreLocationLink.jsx';
+import ServiceRatingPopup from './ServiceRatingPopup.jsx';
 
 const blank = { name: '', phone: '', email: '', address: '', city: '' };
 
@@ -23,6 +24,7 @@ export default function BagDrawer({ open, onClose, config, configError }) {
   const [referralCode, setReferralCode] = useState('');
   const [st, setSt] = useState({ busy: false, err: '' });
   const [done, setDone] = useState(null);
+  const [ratingOpen, setRatingOpen] = useState(false);
   useEffect(() => {
     if (user?.email && !f.email) setF((current) => ({ ...current, name: user.name || current.name, email: user.email }));
   }, [user, f.email]);
@@ -62,7 +64,7 @@ export default function BagDrawer({ open, onClose, config, configError }) {
         customer: f, delivery, payment, referralCode,
       });
       if (res.authorizationUrl) { window.location.href = res.authorizationUrl; return; }
-      cart.clear(); setDone(res); setStep('done'); setSt({ busy: false, err: '' });
+      cart.clear(); setDone(res); setStep('done'); setRatingOpen(true); setSt({ busy: false, err: '' });
     } catch (err) {
       setSt({ busy: false, err: err.message });
     }
@@ -167,6 +169,13 @@ export default function BagDrawer({ open, onClose, config, configError }) {
           </form>
         )}
       </aside>
+      <ServiceRatingPopup
+        open={ratingOpen}
+        onClose={() => setRatingOpen(false)}
+        orderNo={done?.orderNo}
+        defaultName={f.name}
+        defaultLocation={f.city}
+      />
     </div>
   );
 }

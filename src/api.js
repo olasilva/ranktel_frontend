@@ -42,6 +42,7 @@ export const sendReview = (body) => post('/reviews', body);
 export const subscribe = (email) => post('/newsletter', { email });
 export const register = (body) => post('/auth/register', body);
 export const login = (body) => post('/auth/login', body);
+export const requestPasswordReset = (email) => post('/auth/forgot-password', { email });
 export const getMe = () => req('/auth/me');
 export const authTokenKey = TOKEN_KEY;
 export const getAdminProducts = () => adminReq('/admin/products');
