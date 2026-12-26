@@ -88,6 +88,8 @@ export const validatePromo = (code, items) => post('/promo/validate', { code, it
 export const createOrder = (body) => post('/orders', body);
 export const verifyPayment = (ref) => req(`/orders/verify/${encodeURIComponent(ref)}`);
 export const getMyOrders = () => req('/orders/mine');
+export const payOrder = (orderNo) => post(`/orders/${encodeURIComponent(orderNo)}/pay`, {});
+export const cancelOrder = (orderNo) => post(`/orders/${encodeURIComponent(orderNo)}/cancel`, {});
 export const getReferral = () => req('/referrals');
 export const sendReview = (body) => post('/reviews', body);
 export const subscribe = (email) => post('/newsletter', { email });
@@ -95,6 +97,9 @@ export const register = (body) => post('/auth/register', body);
 export const login = (body) => post('/auth/login', body);
 export const requestPasswordReset = (email) => post('/auth/forgot-password', { email });
 export const getMe = () => req('/auth/me');
+export const updateProfile = (body) => req('/auth/me', { method: 'PATCH', body: JSON.stringify(body) });
+export const changePassword = (body) => post('/auth/change-password', body);
+export const deleteMyAccount = () => req('/auth/me', { method: 'DELETE' });
 export const authTokenKey = TOKEN_KEY;
 export const authRefreshTokenKey = REFRESH_TOKEN_KEY;
 export const authUserKey = USER_KEY;

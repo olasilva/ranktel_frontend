@@ -7,6 +7,7 @@ import { FREE_DELIVERY_THRESHOLD } from '../data.js';
 import Photo from './Photo.jsx';
 import { Close } from './Icons.jsx';
 import { useAuth } from '../AuthContext.jsx';
+import { loadUserSection } from '../accountStorage.js';
 import CopyTrackingCode from './CopyTrackingCode.jsx';
 import StoreLocationLink from './StoreLocationLink.jsx';
 import ServiceRatingPopup from './ServiceRatingPopup.jsx';
@@ -26,8 +27,18 @@ export default function BagDrawer({ open, onClose, config, configError }) {
   const [done, setDone] = useState(null);
   const [ratingOpen, setRatingOpen] = useState(false);
   useEffect(() => {
-    if (user?.email && !f.email) setF((current) => ({ ...current, name: user.name || current.name, email: user.email }));
-  }, [user, f.email]);
+    if (!user?.email) return;
+    const savedAddresses = loadUserSection(user, 'addresses', []);
+    const defaultAddress = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
+    setF((current) => ({
+      ...current,
+      name: current.name || defaultAddress?.name || user.name || '',
+      phone: current.phone || defaultAddress?.phone || user.phone || '',
+      email: current.email || user.email || '',
+      address: current.address || defaultAddress?.address || '',
+      city: current.city || defaultAddress?.city || '',
+    }));
+  }, [user]);
   useEffect(() => {
     if (open && user && sessionStorage.getItem('ranktel-pending-checkout') === '1') {
       sessionStorage.removeItem('ranktel-pending-checkout');

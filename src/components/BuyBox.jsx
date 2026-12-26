@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useCart, useWishlist } from '../CartContext.jsx';
+import { useAuth } from '../AuthContext.jsx';
+import { loadUserSection } from '../accountStorage.js';
 import { naira } from '../format.js';
 import { Heart, Store, Close } from './Icons.jsx';
 import Accordion from './Accordion.jsx';
@@ -7,11 +9,16 @@ import StoreLocationLink from './StoreLocationLink.jsx';
 
 export default function BuyBox({ p, config, onAdded }) {
   const cart = useCart();
+  const { user } = useAuth();
   const colors = p.colors?.length ? p.colors : [{ name: 'default', label: 'Default', hex: '#15151a' }];
   const sizes = p.sizes || [];
   const [color, setColor] = useState(colors[0]);
   const firstOpen = sizes.find((s) => s.stock > 0)?.size;
-  const [size, setSize] = useState(p.defaultSize ?? firstOpen);
+  const savedSizes = user ? loadUserSection(user, 'sizes', {}) : {};
+  const profilePreferred = [savedSizes.shirt, savedSizes.shoe, savedSizes.waist, savedSizes.length]
+    .filter(Boolean)
+    .find((preferred) => sizes.some((s) => s.stock > 0 && String(s.size).toLowerCase() === String(preferred).toLowerCase()));
+  const [size, setSize] = useState(profilePreferred ?? p.defaultSize ?? firstOpen);
   const wl = useWishlist();
   const wish = wl.has(p.slug);
   const [guide, setGuide] = useState(false);

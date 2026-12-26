@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useCart } from '../CartContext.jsx';
+import { loadUserSection } from '../accountStorage.js';
 import { createOrder, STORE_PICKUP_ADDRESS, validatePromo } from '../api.js';
 import { naira } from '../format.js';
 import { FREE_DELIVERY_THRESHOLD } from '../data.js';
@@ -15,7 +16,16 @@ export default function Checkout() {
   const cart = useCart();
   const { config, configError } = useOutletContext();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ ...blank, name: user?.name || '', email: user?.email || '' });
+  const savedAddresses = user ? loadUserSection(user, 'addresses', []) : [];
+  const defaultAddress = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
+  const [form, setForm] = useState({
+    ...blank,
+    name: defaultAddress?.name || user?.name || '',
+    phone: defaultAddress?.phone || user?.phone || '',
+    email: user?.email || '',
+    address: defaultAddress?.address || '',
+    city: defaultAddress?.city || '',
+  });
   const [delivery, setDelivery] = useState('pickup');
   const [payment, setPayment] = useState('paystack');
   const [state, setState] = useState({ busy: false, error: '' });
