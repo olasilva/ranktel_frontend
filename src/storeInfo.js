@@ -36,7 +36,7 @@ export const STORE_POLICY_DRAFT = {
   terms: [
     {
       title: 'Orders and payment',
-      body: 'Prices are currently displayed in NGN. Online checkout uses Paystack when available; pay-at-store is available for Kurudu pickup orders. [DRAFT — Ranktel to confirm governing law, order cancellation, and other terms before publishing.]',
+      body: 'Prices are currently displayed in NGN. Online checkout uses Paystack when available; pay-at-store is available for Kurudu and Orozo pickup orders. [DRAFT — Ranktel to confirm governing law, order cancellation, and other terms before publishing.]',
     },
   ],
 };
@@ -52,7 +52,7 @@ export const STORE_FAQ = [
   },
   {
     question: 'Can I collect an order in person?',
-    answer: 'Yes. Store pickup is available at Shop 12, Muneerat Plaza, Nyanya-Karshi Road, Kurudu.',
+    answer: 'Yes. Store pickup is available at Shop 12, Muneerat Plaza, Nyanya-Karshi Road, Kurudu Phase 5, and Shop B15, Peace Plaza, Loko, Orozo, Karishi, Abuja.',
   },
   {
     question: 'How can I track my order?',

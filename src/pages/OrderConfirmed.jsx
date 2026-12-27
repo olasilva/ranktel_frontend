@@ -9,12 +9,13 @@ export default function OrderConfirmed() {
   const { state } = useLocation();
   const order = state?.order;
   const [ratingOpen, setRatingOpen] = useState(false);
-  const isPaid = order?.status === 'paid' || state?.justPaid || order?.payment === 'paystack';
-  const isPaymentPending = order?.status === 'pending_payment' || order?.status === 'awaiting_store_payment';
+  const hasOrder = Boolean(order?.orderNo);
+  const isPaid = hasOrder && (order.status === 'paid' || state?.justPaid);
+  const isPaymentPending = hasOrder && (order.status === 'pending_payment' || order.status === 'awaiting_store_payment');
 
   useEffect(() => {
-    if (isPaymentPending) return undefined;
-    const key = `ranktel-rated:${order?.orderNo || 'latest'}`;
+    if (!hasOrder || isPaymentPending) return undefined;
+    const key = `ranktel-rated:${order.orderNo}`;
     try {
       if (sessionStorage.getItem(key)) return undefined;
       sessionStorage.setItem(key, '1');
@@ -23,14 +24,31 @@ export default function OrderConfirmed() {
     }
     const timer = window.setTimeout(() => setRatingOpen(true), 500);
     return () => window.clearTimeout(timer);
-  }, [order?.orderNo, isPaymentPending]);
+  }, [hasOrder, order?.orderNo, isPaymentPending]);
+
+  if (!hasOrder) {
+    return (
+      <main className="wrap py-20 text-center sm:py-28">
+        <Seo title="Order Confirmation | Ranktel Collection" description="Your Ranktel Collection order confirmation details." path="/order-confirmed" noindex />
+        <p className="eyebrow">Ranktel • order status</p>
+        <h1 className="display mx-auto mt-5 max-w-3xl text-4xl sm:text-5xl">No recent order selected</h1>
+        <p className="mx-auto mt-5 max-w-lg text-sm leading-7 text-muted">
+          If you just completed a payment or want to view and print a past order confirmation, check your account orders page.
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link className="btn-cobalt" to="/account">View your orders</Link>
+          <Link className="btn-line" to="/new-arrivals">Continue shopping</Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="wrap py-16 text-center sm:py-24">
       <Seo title="Order Confirmation | Ranktel Collection" description="Your Ranktel Collection order confirmation details." path="/order-confirmed" noindex />
       <p className="eyebrow">Ranktel • order confirmation</p>
       <h1 className="display mx-auto mt-5 max-w-3xl text-4xl sm:text-6xl">
-        {isPaymentPending ? 'Payment pending' : order?.pickup ? 'Your order is reserved.' : 'Thank you, your order is confirmed.'}
+        {isPaymentPending ? 'Payment pending' : order.pickup ? 'Your order is reserved.' : 'Thank you, your order is confirmed.'}
       </h1>
 
       <div className="mx-auto mt-8 max-w-xl border border-line bg-panel p-6 text-left">

@@ -48,6 +48,7 @@ const COLOR_PRESETS = [
   ['brown', '#7a5638'],
   ['tan', '#b8956a'],
   ['rust', '#b4511f'],
+  ['terracotta', '#b4511f'],
   ['burgundy', '#6d1a2a'],
   ['red', '#dc2626'],
   ['yellow', '#eab308'],
@@ -101,23 +102,58 @@ const imageSource = (image) => (
     : image ? `/images/${image}` : ''
 );
 
+function normalizeColorVariantsMap(rawVariants) {
+  const map = {};
+  if (Array.isArray(rawVariants)) {
+    rawVariants.forEach((entry) => {
+      const key = String(entry?.color || '').trim().toLowerCase();
+      if (!key) return;
+      map[key] = {
+        images: Array.isArray(entry.images) ? entry.images.filter(Boolean) : [],
+        ...(Array.isArray(entry.sizes) && entry.sizes.length ? { sizes: entry.sizes } : {}),
+      };
+    });
+    return map;
+  }
+  if (rawVariants && typeof rawVariants === 'object') {
+    Object.entries(rawVariants).forEach(([rawKey, entry]) => {
+      const key = String(rawKey || '').trim().toLowerCase();
+      if (!key || !entry) return;
+      map[key] = {
+        images: Array.isArray(entry.images) ? entry.images.filter(Boolean) : [],
+        ...(Array.isArray(entry.sizes) && entry.sizes.length ? { sizes: entry.sizes } : {}),
+      };
+    });
+  }
+  return map;
+}
+
+function normalizeSizePayloadRow(row) {
+  const kuruduStock = Math.max(0, Number(row.kuruduStock) || 0);
+  const orozoStock = Math.max(0, Number(row.orozoStock) || 0);
+  return {
+    size: row.size,
+    stock: kuruduStock + orozoStock,
+    kuruduStock,
+    orozoStock,
+    pickup2h: Boolean(row.pickup2h),
+  };
+}
+
 const productPayload = (product) => {
   const sizes = buildSizeRows(product.sizeType, product.rangeStart, product.rangeEnd, product.sizes)
-    .map((row) => ({
-      size: row.size,
-      stock: Math.max(0, Number(row.kuruduStock ?? 0) + Number(row.orozoStock ?? 0)) || Math.max(0, Number(row.stock) || 0),
-      kuruduStock: Math.max(0, Number(row.kuruduStock) || 0),
-      orozoStock: Math.max(0, Number(row.orozoStock) || 0),
-      pickup2h: Boolean(row.pickup2h),
-    }));
+    .map(normalizeSizePayloadRow);
   const colors = parseColors(product.colors);
+  const variantsMap = normalizeColorVariantsMap(product.colorVariants);
   const colorVariants = colors.map((colorName) => {
     const key = colorName.toLowerCase();
-    const variant = product.colorVariants?.[key] || {};
+    const variant = variantsMap[key] || {};
     return {
       color: colorName,
       images: Array.isArray(variant.images) ? variant.images.filter(Boolean) : [],
-      sizes: Array.isArray(variant.sizes) ? variant.sizes : sizes,
+      ...(Array.isArray(variant.sizes) && variant.sizes.length
+        ? { sizes: buildSizeRows(product.sizeType, product.rangeStart, product.rangeEnd, variant.sizes).map(normalizeSizePayloadRow) }
+        : {}),
     };
   });
   const firstVariantImg = colorVariants.find((v) => v.images.length > 0)?.images[0] || '';
@@ -256,11 +292,12 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
   const addVariantImageUrl = (colorKey) => {
     const url = (variantUrlInputs[colorKey] || '').trim();
     if (!url) return;
-    const current = product.colorVariants?.[colorKey] || { images: [] };
+    const variantsMap = normalizeColorVariantsMap(product.colorVariants);
+    const current = variantsMap[colorKey] || { images: [] };
     onChange({
       ...product,
       colorVariants: {
-        ...product.colorVariants,
+        ...variantsMap,
         [colorKey]: { ...current, images: [...(current.images || []), url] },
       },
     });
@@ -268,12 +305,51 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
   };
 
   const removeVariantImage = (colorKey, idx) => {
-    const current = product.colorVariants?.[colorKey] || { images: [] };
+    const variantsMap = normalizeColorVariantsMap(product.colorVariants);
+    const current = variantsMap[colorKey] || { images: [] };
     onChange({
       ...product,
       colorVariants: {
-        ...product.colorVariants,
+        ...variantsMap,
         [colorKey]: { ...current, images: (current.images || []).filter((_, i) => i !== idx) },
+      },
+    });
+  };
+
+  const toggleVariantCustomSizes = (colorKey) => {
+    const variantsMap = normalizeColorVariantsMap(product.colorVariants);
+    const current = variantsMap[colorKey] || { images: [] };
+    if (Array.isArray(current.sizes) && current.sizes.length) {
+      const next = { ...current };
+      delete next.sizes;
+      onChange({ ...product, colorVariants: { ...variantsMap, [colorKey]: next } });
+    } else {
+      onChange({
+        ...product,
+        colorVariants: {
+          ...variantsMap,
+          [colorKey]: { ...current, sizes: sizeRows.map((row) => ({ ...row })) },
+        },
+      });
+    }
+  };
+
+  const updateVariantSizeRow = (colorKey, sizeLabel, patch) => {
+    const variantsMap = normalizeColorVariantsMap(product.colorVariants);
+    const current = variantsMap[colorKey] || { images: [] };
+    const baseRows = buildSizeRows(product.sizeType, product.rangeStart, product.rangeEnd, current.sizes || sizeRows);
+    const nextRows = baseRows.map((row) => {
+      if (row.size !== sizeLabel) return row;
+      const merged = { ...row, ...patch };
+      const kurudu = Math.max(0, Number(merged.kuruduStock) || 0);
+      const orozo = Math.max(0, Number(merged.orozoStock) || 0);
+      return { ...merged, kuruduStock: kurudu, orozoStock: orozo, stock: kurudu + orozo };
+    });
+    onChange({
+      ...product,
+      colorVariants: {
+        ...variantsMap,
+        [colorKey]: { ...current, sizes: nextRows },
       },
     });
   };
@@ -283,6 +359,13 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
     setVariantFiles((cur) => ({
       ...cur,
       [colorKey]: [...(cur[colorKey] || []), file],
+    }));
+  };
+
+  const removeQueuedVariantFile = (colorKey, idx) => {
+    setVariantFiles((cur) => ({
+      ...cur,
+      [colorKey]: (cur[colorKey] || []).filter((_, i) => i !== idx),
     }));
   };
 
@@ -441,23 +524,42 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
             {selectedColors.map((color) => {
               const key = color.toLowerCase();
               const swatch = PRESET_HEX[key] || (/^#[0-9a-f]{3,8}$/i.test(color) ? color : null);
-              const variant = product.colorVariants?.[key] || { images: [] };
+              const variantsMap = normalizeColorVariantsMap(product.colorVariants);
+              const variant = variantsMap[key] || { images: [] };
+              const hasCustomSizes = Array.isArray(variant.sizes) && variant.sizes.length > 0;
+              const variantSizeRows = hasCustomSizes ? buildSizeRows(product.sizeType, product.rangeStart, product.rangeEnd, variant.sizes) : [];
               const queuedFiles = variantFiles[key] || [];
               return (
                 <div key={color} className="border border-line bg-ink/40 p-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-2 text-xs font-bold uppercase text-white">
                       {swatch && <span className="h-3 w-3 rounded-full border border-white/25" style={{ background: swatch }} aria-hidden="true" />}
-                      {color} pictures
+                      {color} pictures &amp; stock
                     </span>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${color}`}
-                      onClick={() => updateColors(selectedColors.filter((c) => c !== color))}
-                      className="text-xs text-rose-400 underline"
-                    >
-                      Remove color
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => toggleVariantCustomSizes(key)}
+                        className="text-xs text-accent underline"
+                      >
+                        {hasCustomSizes ? 'Use shared size stock' : 'Set stock for this color'}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${color}`}
+                        onClick={() => {
+                          updateColors(selectedColors.filter((c) => c !== color));
+                          setVariantFiles((cur) => {
+                            const next = { ...cur };
+                            delete next[key];
+                            return next;
+                          });
+                        }}
+                        className="text-xs text-rose-400 underline"
+                      >
+                        Remove color
+                      </button>
+                    </div>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <input
@@ -498,10 +600,74 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
                         </div>
                       ))}
                       {queuedFiles.map((file, idx) => (
-                        <span key={`${file.name}-${idx}`} className="inline-flex items-center gap-1 border border-accent/40 bg-accent/10 px-2 py-1 text-[11px] text-accent">
+                        <span key={`${file.name}-${idx}`} className="inline-flex items-center gap-1.5 border border-accent/40 bg-accent/10 px-2 py-1 text-[11px] text-accent">
                           Queued: {file.name}
+                          <button
+                            type="button"
+                            aria-label={`Remove queued file ${file.name}`}
+                            onClick={() => removeQueuedVariantFile(key, idx)}
+                            className="text-rose-400 hover:text-rose-300"
+                          >
+                            ×
+                          </button>
                         </span>
                       ))}
+                    </div>
+                  )}
+                  {hasCustomSizes && (
+                    <div className="mt-3 overflow-x-auto border-t border-line/60 pt-2">
+                      <table className="w-full text-left text-xs">
+                        <thead className="text-[10px] uppercase tracking-wider text-muted">
+                          <tr>
+                            <th className="py-1 pr-2">Size</th>
+                            <th className="py-1 pr-2">Kurudu qty</th>
+                            <th className="py-1 pr-2">Orozo qty</th>
+                            <th className="py-1 pr-2">Total</th>
+                            <th className="py-1">2-hr Pickup</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line/40">
+                          {variantSizeRows.map((row) => (
+                            <tr key={`${key}-${row.size}`}>
+                              <td className="py-1 pr-2 font-bold text-white">{row.size}</td>
+                              <td className="py-1 pr-2">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  className="field !w-16 !py-1 text-xs"
+                                  aria-label={`${color} Kurudu quantity for size ${row.size}`}
+                                  value={row.kuruduStock}
+                                  onChange={(e) => updateVariantSizeRow(key, row.size, { kuruduStock: e.target.value })}
+                                />
+                              </td>
+                              <td className="py-1 pr-2">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  className="field !w-16 !py-1 text-xs"
+                                  aria-label={`${color} Orozo quantity for size ${row.size}`}
+                                  value={row.orozoStock}
+                                  onChange={(e) => updateVariantSizeRow(key, row.size, { orozoStock: e.target.value })}
+                                />
+                              </td>
+                              <td className={`py-1 pr-2 font-semibold ${row.stock < 1 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                                {row.stock < 1 ? 'Out' : row.stock}
+                              </td>
+                              <td className="py-1">
+                                <label className="inline-flex items-center gap-1 text-[11px] text-neutral-300">
+                                  <input
+                                    type="checkbox"
+                                    className="accent-[#ff7a1a]"
+                                    checked={Boolean(row.pickup2h)}
+                                    onChange={(e) => updateVariantSizeRow(key, row.size, { pickup2h: e.target.checked })}
+                                  />
+                                  Ready
+                                </label>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   )}
                 </div>
@@ -640,7 +806,7 @@ function OrderTrackingForm({ order, onSave, onContact, onVerifyPayment, onConfir
             <div className="flex justify-between gap-3">
               <dt className="text-muted">Address</dt>
               <dd className="text-right text-neutral-200">
-                {fullAddress || (order.delivery === 'pickup' ? 'Kurudu store pickup' : '—')}
+                {fullAddress || (order.delivery === 'pickup' ? `${order.pickupStore === 'orozo' ? 'Orozo' : 'Kurudu'} store pickup` : '—')}
               </dd>
             </div>
             <div className="flex justify-between gap-3 border-t border-line/60 pt-1.5">
@@ -688,10 +854,10 @@ function OrderTrackingForm({ order, onSave, onContact, onVerifyPayment, onConfir
           ) : (
             <p className="mt-2 text-xs text-muted">No items listed on this order.</p>
           )}
-          {(order.discount > 0 || order.shippingFee > 0 || order.promoCode) && (
+          {(order.discount > 0 || (order.shipping ?? order.shippingFee) > 0 || order.promoCode) && (
             <div className="mt-2.5 space-y-1 border-t border-line/60 pt-2 text-[11px] text-muted">
               {order.promoCode && <p className="flex justify-between"><span>Promo ({order.promoCode})</span><span>{order.discount ? `-${naira(order.discount)}` : 'Applied'}</span></p>}
-              {order.shippingFee > 0 && <p className="flex justify-between"><span>Shipping</span><span>{naira(order.shippingFee)}</span></p>}
+              {(order.shipping ?? order.shippingFee) > 0 && <p className="flex justify-between"><span>Delivery fee</span><span>{naira(order.shipping ?? order.shippingFee)}</span></p>}
             </div>
           )}
         </div>
@@ -823,6 +989,7 @@ export default function Admin() {
       compareAt: product.compareAt ?? '',
       image_url: product.image_url || '',
       colors: Array.isArray(product.colors) ? product.colors.join(', ') : product.colors || 'black',
+      colorVariants: normalizeColorVariantsMap(product.colorVariants),
       rangeStart: product.rangeStart || 36,
       rangeEnd: product.rangeEnd || 46,
     });
@@ -835,7 +1002,7 @@ export default function Admin() {
     setState((current) => ({ ...current, error: '', notice: '' }));
     try {
       const uploaded = imageFile ? await uploadAdminImage(imageFile) : null;
-      const nextColorVariants = { ...(selected.colorVariants || {}) };
+      const nextColorVariants = normalizeColorVariantsMap(selected.colorVariants);
       for (const [colorKey, files] of Object.entries(variantFiles || {})) {
         if (!Array.isArray(files) || files.length === 0) continue;
         const uploadedUrls = [];

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { getMyOrders, getReferral } from '../api.js';
+import { getPickupStore } from '../deliveryPricing.js';
 import { naira } from '../format.js';
 import Loader from '../components/Loader.jsx';
 import CopyTrackingCode from '../components/CopyTrackingCode.jsx';
@@ -81,9 +82,14 @@ function OrderTracker({ order, config }) {
           })}
         </ol>
       )}
-      {order.status === 'awaiting_store_payment' && (
-        <p className="mt-5 text-sm text-muted">Your <StoreLocationLink config={config} className="underline hover:text-white">Kurudu pickup</StoreLocationLink> order is reserved for 48 hours while awaiting payment at the store.</p>
-      )}
+      {order.status === 'awaiting_store_payment' && (() => {
+        const store = getPickupStore(order.pickupStore);
+        return (
+          <p className="mt-5 text-sm text-muted">
+            Your <StoreLocationLink config={config} mapUrl={store.mapUrl} className="underline hover:text-white">{store.shortName} pickup</StoreLocationLink> order is reserved for 48 hours while awaiting payment at the store.
+          </p>
+        );
+      })()}
 
       <div className="mt-6 grid gap-3 border-t border-line pt-4 text-xs text-muted sm:grid-cols-2">
         <p>Current location: <b className="text-neutral-200">{tracking.location?.label || 'Awaiting dispatch update'}</b></p>
@@ -172,19 +178,19 @@ export default function Account() {
   return (
     <main className="wrap min-h-[calc(100vh-10rem)] py-16">
       <Seo title="My Account & Orders | Ranktel Collection" description="View and track your Ranktel Collection orders." path="/account" noindex />
-      <p className="eyebrow">Your Ranktel</p>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-5">
+      <p className="eyebrow print:hidden">Your Ranktel</p>
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-5 print:hidden">
         <div><h1 className="display text-4xl sm:text-5xl">Account</h1><p className="mt-3 text-sm text-muted">{user?.email}</p></div>
         <div className="flex gap-2"><Link className="btn-line" to="/favorites">Favorites</Link><button className="btn-line" onClick={signOut}>Sign out</button></div>
       </div>
-      {error && <p role="alert" className="mt-8 text-sm text-rose-400">{error}</p>}
-      <section className="mt-12 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <div className="border border-line bg-panel p-6">
-          <p className="label">Orders &amp; tracking</p>
-          <h2 className="mt-3 text-xl font-bold">Your orders</h2>
+      {error && <p role="alert" className="mt-8 text-sm text-rose-400 print:hidden">{error}</p>}
+      <section className="mt-12 grid gap-4 lg:grid-cols-[1.4fr_1fr] print:mt-0 print:block">
+        <div className="border border-line bg-panel p-6 print:border-0 print:bg-transparent print:p-0">
+          <p className="label print:hidden">Orders &amp; tracking</p>
+          <h2 className="mt-3 text-xl font-bold print:mt-0">Order confirmation</h2>
           {loading ? <Loader label="Loading your orders…" className="mt-5" /> : orders.length === 0 ? <p className="mt-2 text-sm text-muted">Your order history will appear here as you shop.</p> : (
             <>
-              <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
+              <div className="mt-5 flex gap-2 overflow-x-auto pb-1 print:hidden">
                 {orders.map((order) => (
                   <button
                     key={order.id || order.orderNo}
@@ -198,13 +204,13 @@ export default function Account() {
               </div>
               {selectedOrder && <OrderTracker order={selectedOrder} config={config} />}
               {selectedOrder?.items?.length > 0 && <p className="mt-4 text-xs text-muted">{selectedOrder.items.map((item) => `${item.name} × ${item.qty}`).join(', ')}</p>}
-              {hasActiveOrders && <p className="mt-3 text-xs text-muted">Tracking refreshes automatically every 30 seconds while your order is active.</p>}
+              {hasActiveOrders && <p className="mt-3 text-xs text-muted print:hidden">Tracking refreshes automatically every 30 seconds while your order is active.</p>}
             </>
           )}
-          {!loading && <button className="mt-5 text-xs text-accent underline disabled:opacity-50" disabled={refreshing} onClick={refresh}>{refreshing ? 'Refreshing…' : 'Refresh tracking'}</button>}
-          <Link className="mt-5 inline-block text-sm text-accent hover:underline" to="/">Continue shopping →</Link>
+          {!loading && <button className="mt-5 text-xs text-accent underline disabled:opacity-50 print:hidden" disabled={refreshing} onClick={refresh}>{refreshing ? 'Refreshing…' : 'Refresh tracking'}</button>}
+          <Link className="mt-5 inline-block text-sm text-accent hover:underline print:hidden" to="/">Continue shopping →</Link>
         </div>
-        <div className="space-y-4">
+        <div className="space-y-4 print:hidden">
           <div className="border border-line bg-panel p-6"><p className="label">Refer &amp; earn</p><h2 className="mt-3 text-xl font-bold">Share Ranktel</h2><p className="mt-2 text-sm text-muted">Share your referral code with a friend. Rewards are credited when their first order is paid.</p><div className="mt-4 flex items-center justify-between gap-3 border border-line bg-panel2 p-3"><code className="text-accent">{referral?.code || 'Loading…'}</code><button className="text-xs underline" onClick={() => navigator.clipboard?.writeText(referral?.code || '')}>Copy</button></div><p className="mt-3 text-xs text-muted">{referral?.completed || 0} successful referrals · {naira(referral?.earned || 0)} earned</p></div>
           <div className="border border-line bg-panel p-6"><p className="label">Profile</p><h2 className="mt-3 text-xl font-bold">{user?.name || 'Ranktel member'}</h2><p className="mt-2 text-sm text-muted">{user?.email}</p></div>
         </div>

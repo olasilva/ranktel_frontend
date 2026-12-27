@@ -79,7 +79,10 @@ export default function Layout() {
           setRatedOrderNo(r.orderNo || 'Order');
           navigate('/order-confirmed', { state: { order: r, justPaid: true }, replace: true });
         }
-        else setNotice({ ok: false, text: `Payment pending — Order ${r.orderNo} is not paid yet. Your bag is still saved.` });
+        else {
+          setNotice({ ok: false, text: `Payment pending — Order ${r.orderNo} is not paid yet. Your bag is still saved.` });
+          navigate('/order-confirmed', { state: { order: r }, replace: true });
+        }
       })
       .catch((e) => setNotice({ ok: false, text: e.message }));
     // eslint-disable-next-line react-hooks/exhaustive-deps

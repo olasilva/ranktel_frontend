@@ -16,6 +16,10 @@ export default function BuyBox({ p, config, onAdded, selectedColor, onSelectColo
     ? p.colorVariants.find((v) => String(v.color || '').toLowerCase() === String(color?.name || '').toLowerCase())
     : null;
   const sizes = (variantMatch?.sizes?.length ? variantMatch.sizes : p.sizes) || [];
+  const sizeAvailable = (s) => {
+    const qty = pickupStoreId === 'kurudu' ? (s.kuruduStock ?? s.stock ?? 0) : (s.orozoStock ?? s.stock ?? 0);
+    return s.stock > 0 && qty > 0;
+  };
   const firstOpen = sizes.find((s) => s.stock > 0)?.size;
   const [size, setSize] = useState(p.defaultSize ?? firstOpen);
   const [pickupStoreId, setPickupStoreId] = useState('kurudu');
@@ -26,18 +30,18 @@ export default function BuyBox({ p, config, onAdded, selectedColor, onSelectColo
   const [first, ...rest] = p.name.split(' - ');
 
   useEffect(() => {
-    const current = sizes.find((s) => s.size === size);
+    const current = sizes.find((s) => String(s.size) === String(size));
     if (!current || current.stock < 1) {
       setSize(firstOpen);
     }
   }, [color?.name, sizes, size, firstOpen]);
 
-  const selectedSizeObj = sizes.find((s) => s.size === size);
+  const selectedSizeObj = sizes.find((s) => String(s.size) === String(size));
   const activeStore = getPickupStore(pickupStoreId);
   const storeQty = pickupStoreId === 'kurudu'
     ? (selectedSizeObj?.kuruduStock ?? selectedSizeObj?.stock ?? 0)
     : (selectedSizeObj?.orozoStock ?? selectedSizeObj?.stock ?? 0);
-  const hasInstantPickup = selectedSizeObj ? (selectedSizeObj.pickup2h !== false && storeQty > 0) : false;
+  const hasInstantPickup = selectedSizeObj ? (selectedSizeObj.pickup2h !== false && sizeAvailable(selectedSizeObj)) : false;
 
   const add = () => {
     const variantImg = variantMatch?.images?.[0] || color?.images?.[0] || p.images?.[0];

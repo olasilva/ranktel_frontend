@@ -165,7 +165,7 @@ export default function Checkout() {
         )}
         <fieldset className="mt-8 space-y-3"><legend className="label mb-3">Payment method</legend>
           <Choice checked={payment === 'paystack'} onChange={() => setPayment('paystack')} title="Pay online with Paystack" sub="Card, bank transfer, or USSD" disabled={!config?.paystack} />
-          <Choice checked={payment === 'store'} onChange={() => setPayment('store')} title="Pay at store" sub="Kurudu pickup only" disabled={delivery !== 'pickup'} />
+          <Choice checked={payment === 'store'} onChange={() => setPayment('store')} title="Pay at store" sub="Kurudu or Orozo pickup only" disabled={delivery !== 'pickup'} />
         </fieldset>
         {!config && <p role={configError ? 'alert' : 'status'} className="mt-4 text-sm text-muted">{configError ? `Could not load payment options: ${configError}` : 'Checking payment options…'}</p>}
         {config && !config.paystack && <p role="status" className="mt-4 text-sm text-muted">Online payments are unavailable right now. Choose pickup and pay at the store.</p>}
