@@ -68,6 +68,11 @@ export default function Auth({ create = false }) {
         <p className="eyebrow">{create ? 'Client enrollment // Drop 04 access' : 'Atelier access // Client portal'}</p>
         <h1 className="display mt-4 text-4xl sm:text-5xl">{create ? 'Create your Ranktel account' : <>Welcome back to<br />the vault</>}</h1>
         <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted">{create ? 'Create a client profile for reserved silhouettes, fitting schedules, and private drop allocations.' : <>Sign in to access reserved silhouettes, <StoreLocationLink config={config} className="underline hover:text-white">Kurudu studio</StoreLocationLink> fitting schedules, and private drop allocations.</>}</p>
+        {location.state?.notice && (
+          <p role="status" className="mt-6 border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-accent">
+            {location.state.notice}
+          </p>
+        )}
         {!create && sessionExpired && (
           <p role="status" className="mt-6 border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-accent">
             Your session expired. Please sign in again to continue.

@@ -94,6 +94,9 @@ export default function App() {
           <Route path="account" element={<AccountGate />} />
           <Route path="account/profile" element={<AccountGate />} />
           <Route path="account/create" element={<Auth create />} />
+          <Route path="login" element={<Navigate to="/account" replace />} />
+          <Route path="signin" element={<Navigate to="/account" replace />} />
+          <Route path="register" element={<Navigate to="/account/create" replace />} />
           <Route path="account/forgot-password" element={<ForgotPassword />} />
           <Route path="forgot-password" element={<Navigate to="/account/forgot-password" replace />} />
           <Route path="admin" element={<Admin />} />

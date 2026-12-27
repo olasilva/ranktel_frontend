@@ -68,6 +68,12 @@ export default function BagDrawer({ open, onClose, config, configError }) {
 
   async function submit(e) {
     e.preventDefault();
+    if (!user) {
+      sessionStorage.setItem('ranktel-pending-checkout', '1');
+      onClose();
+      navigate('/account', { state: { from: '/?checkout=1', notice: 'Please sign in first to place your order.' } });
+      return;
+    }
     if (!paymentReady) return;
     setSt({ busy: true, err: '' });
     try {
@@ -83,6 +89,12 @@ export default function BagDrawer({ open, onClose, config, configError }) {
       if (res.authorizationUrl) { window.location.href = res.authorizationUrl; return; }
       cart.clear(); setDone(res); setStep('done'); setRatingOpen(true); setSt({ busy: false, err: '' });
     } catch (err) {
+      if (err?.status === 401) {
+        sessionStorage.setItem('ranktel-pending-checkout', '1');
+        onClose();
+        navigate('/account', { state: { from: '/?checkout=1', notice: 'Please sign in first to place your order.' } });
+        return;
+      }
       setSt({ busy: false, err: err.message });
     }
   }
@@ -137,7 +149,7 @@ export default function BagDrawer({ open, onClose, config, configError }) {
               if (!user) {
                 sessionStorage.setItem('ranktel-pending-checkout', '1');
                 onClose();
-                navigate('/account', { state: { from: '/?checkout=1' } });
+                navigate('/account', { state: { from: '/?checkout=1', notice: 'Please sign in first to place your order.' } });
                 return;
               }
               setStep('checkout');

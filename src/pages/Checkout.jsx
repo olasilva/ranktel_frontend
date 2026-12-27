@@ -41,7 +41,7 @@ export default function Checkout() {
       return delivery === 'pickup' ? 'store' : '';
     });
   }, [config, delivery]);
-  if (!user) return <Navigate to="/account" state={{ from: '/checkout' }} replace />;
+  if (!user) return <Navigate to="/account" state={{ from: '/checkout', notice: 'Please sign in first to place your order.' }} replace />;
   if (!cart.items.length) return (
     <main className="wrap py-32 text-center">
       <Seo title="Checkout | Ranktel Collection" description="Complete your Ranktel Collection order." path="/checkout" noindex />
@@ -105,6 +105,10 @@ export default function Checkout() {
       cart.clear();
       navigate('/order-confirmed', { state: { order: result }, replace: true });
     } catch (error) {
+      if (error?.status === 401) {
+        navigate('/account', { state: { from: '/checkout', notice: 'Please sign in first to place your order.' }, replace: true });
+        return;
+      }
       setState({ busy: false, error: error.message });
     }
   }

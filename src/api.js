@@ -65,8 +65,14 @@ async function req(path, opts, retried = false) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const message = data.error || data.message || `Request failed for /api${path}.`;
-    const error = new Error(`${message} (HTTP ${res.status})`);
+    const fallback = res.status === 401
+      ? 'Please sign in first to continue.'
+      : res.status === 404
+        ? 'The requested item or service could not be found.'
+        : 'Something went wrong. Please try again.';
+    const rawMsg = data.error || data.message;
+    const message = (!rawMsg || /^not found$/i.test(String(rawMsg).trim())) ? fallback : rawMsg;
+    const error = new Error(message);
     error.status = res.status;
     throw error;
   }
