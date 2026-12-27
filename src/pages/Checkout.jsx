@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useCart } from '../CartContext.jsx';
-import { createOrder, STORE_PICKUP_ADDRESS, validatePromo } from '../api.js';
+import { createOrder, validatePromo } from '../api.js';
 import { naira } from '../format.js';
 import { FREE_DELIVERY_THRESHOLD } from '../data.js';
+import { PICKUP_STORES, estimateDeliveryFee, getPickupStore } from '../deliveryPricing.js';
 import StoreLocationLink from '../components/StoreLocationLink.jsx';
 import Seo from '../components/Seo.jsx';
 
@@ -17,6 +18,7 @@ export default function Checkout() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ ...blank, name: user?.name || '', email: user?.email || '' });
   const [delivery, setDelivery] = useState('pickup');
+  const [pickupStore, setPickupStore] = useState('kurudu');
   const [payment, setPayment] = useState('paystack');
   const [state, setState] = useState({ busy: false, error: '' });
   const [promoInput, setPromoInput] = useState('');
@@ -51,9 +53,19 @@ export default function Checkout() {
   const freeDeliveryThreshold = config?.freeDeliveryThreshold ?? FREE_DELIVERY_THRESHOLD;
   const subtotal = promo ? promo.subtotal : cart.subtotal;
   const discount = promo ? promo.discount : 0;
-  const fee = delivery === 'ship' && subtotal < freeDeliveryThreshold ? config?.shippingFee || 0 : 0;
+  const deliveryEstimate = delivery === 'ship'
+    ? estimateDeliveryFee({
+      address: form.address,
+      city: form.city,
+      subtotal,
+      freeThreshold: freeDeliveryThreshold,
+      backendShippingFee: config?.shippingFee || 0,
+    })
+    : { fee: 0, zoneLabel: 'Free store pickup', isEstimate: false };
+  const fee = deliveryEstimate.fee;
   const total = Math.max(subtotal - discount, 0) + fee;
-  const shippingReady = delivery === 'pickup' || config?.internationalShippingEnabled === true;
+  const activePickupStore = getPickupStore(pickupStore);
+  const shippingReady = delivery === 'pickup' || (Boolean(form.address.trim()) && Boolean(form.city.trim()));
   const paymentReady = Boolean(config) && shippingReady && (payment === 'paystack' ? config.paystack : payment === 'store' && delivery === 'pickup');
   const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
   async function applyPromo() {
@@ -80,7 +92,15 @@ export default function Checkout() {
     if (!paymentReady) return;
     setState({ busy: true, error: '' });
     try {
-      const result = await createOrder({ items: orderItems, customer: form, delivery, payment, ...(promo ? { promoCode: promo.code } : {}) });
+      const result = await createOrder({
+        items: orderItems,
+        customer: form,
+        delivery,
+        payment,
+        ...(delivery === 'pickup' ? { pickupStore } : { shippingFee: fee }),
+        callbackUrl: `${window.location.origin}/order-confirmed`,
+        ...(promo ? { promoCode: promo.code } : {}),
+      });
       if (result.authorizationUrl) { window.location.href = result.authorizationUrl; return; }
       cart.clear();
       navigate('/order-confirmed', { state: { order: result }, replace: true });
@@ -101,13 +121,48 @@ export default function Checkout() {
           <label className="label">Mobile contact<input required className="field mt-2" value={form.phone} onChange={set('phone')} autoComplete="tel" /></label>
         </div>
         <fieldset className="mt-8 space-y-3"><legend className="label mb-3">Delivery method</legend>
-          <Choice checked={delivery === 'pickup'} onChange={() => setDelivery('pickup')} title="Kurudu flagship pickup" sub="Complimentary • ready in 2 hours" />
-          <p className="ml-8 text-xs text-muted">Pickup address: <StoreLocationLink config={config} className="text-accent underline">{config?.pickup || STORE_PICKUP_ADDRESS}</StoreLocationLink></p>
-          <StoreLocationLink config={config} className="ml-8 text-xs text-accent underline">View pickup location on map ↗</StoreLocationLink>
-          <Choice checked={delivery === 'ship'} onChange={() => setDelivery('ship')} title="International shipping from China" sub="Destination rates and delivery times are being finalized." disabled={!config?.internationalShippingEnabled} />
+          <Choice checked={delivery === 'pickup'} onChange={() => setDelivery('pickup')} title="Store pickup (Kurudu or Orozo)" sub="Complimentary • ready in 2 hours" />
+          {delivery === 'pickup' && (
+            <div className="ml-4 space-y-2 border-l border-line pl-4">
+              <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Pickup store">
+                {PICKUP_STORES.map((store) => (
+                  <button
+                    key={store.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={pickupStore === store.id}
+                    onClick={() => setPickupStore(store.id)}
+                    className={`border p-3 text-left text-xs ${pickupStore === store.id ? '!border-accent !bg-accent/10 text-white' : 'border-line text-muted hover:text-white'}`}
+                  >
+                    <b className="block uppercase tracking-wider">{store.name}</b>
+                    <span className="mt-1 block text-[11px]">{store.address}</span>
+                  </button>
+                ))}
+              </div>
+              <StoreLocationLink config={config} mapUrl={activePickupStore.mapUrl} className="inline-block text-xs text-accent underline">
+                View {activePickupStore.shortName} store on map ↗
+              </StoreLocationLink>
+            </div>
+          )}
+          <Choice checked={delivery === 'ship'} onChange={() => { setDelivery('ship'); setPayment('paystack'); }} title="Abuja & Nationwide Delivery" sub="Delivery fee calculated automatically from your address" />
         </fieldset>
-        {config && !config.internationalShippingEnabled && <p role="status" className="mt-4 text-sm text-muted">International checkout is temporarily unavailable while destination shipping rates, delivery times, and customs terms are confirmed.</p>}
-        {delivery === 'ship' && <div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="label sm:col-span-2">Address<input required className="field mt-2" value={form.address} onChange={set('address')} autoComplete="street-address" /></label><label className="label">City<input required className="field mt-2" value={form.city} onChange={set('city')} /></label></div>}
+        {delivery === 'ship' && (
+          <div className="mt-4 space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="label sm:col-span-2">Delivery address<input required className="field mt-2" placeholder="House number, street, area (e.g. Wuse 2)" value={form.address} onChange={set('address')} autoComplete="street-address" /></label>
+              <label className="label sm:col-span-2">City / State<input required className="field mt-2" placeholder="e.g. Abuja" value={form.city} onChange={set('city')} /></label>
+            </div>
+            <div className="border border-line bg-ink/40 p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted">Estimated delivery fee ({deliveryEstimate.zoneLabel})</span>
+                <b className="text-accent">{fee ? naira(fee) : 'Free'}</b>
+              </div>
+              {!config?.internationalShippingEnabled && (
+                <p className="mt-1.5 text-[11px] text-muted">International shipping from China is currently being finalized.</p>
+              )}
+            </div>
+          </div>
+        )}
         <fieldset className="mt-8 space-y-3"><legend className="label mb-3">Payment method</legend>
           <Choice checked={payment === 'paystack'} onChange={() => setPayment('paystack')} title="Pay online with Paystack" sub="Card, bank transfer, or USSD" disabled={!config?.paystack} />
           <Choice checked={payment === 'store'} onChange={() => setPayment('store')} title="Pay at store" sub="Kurudu pickup only" disabled={delivery !== 'pickup'} />
@@ -143,6 +198,7 @@ export default function Checkout() {
         </div>
         <div className="mt-5 space-y-2 border-t border-line pt-5 text-sm">
           <div className="flex justify-between"><span className="text-muted">Subtotal</span><b>{naira(subtotal)}</b></div>
+          <div className="flex justify-between"><span className="text-muted">{delivery === 'pickup' ? `Pickup (${activePickupStore.shortName})` : 'Delivery fee'}</span><b>{fee ? naira(fee) : 'Free'}</b></div>
           {discount > 0 && <div className="flex justify-between text-emerald-400"><span>Discount ({promo.code})</span><b>−{naira(discount)}</b></div>}
           <div className="flex justify-between pt-2 text-base"><span>Total</span><b>{naira(total)}</b></div>
         </div>

@@ -16,7 +16,8 @@ export default function Product() {
   const { openBag } = useOutletContext();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  const load = () => { setData(null); setError(''); getProduct(slug).then(setData).catch((e) => setError(e.message)); };
+  const [selectedColor, setSelectedColor] = useState(null);
+  const load = () => { setData(null); setError(''); setSelectedColor(null); getProduct(slug).then(setData).catch((e) => setError(e.message)); };
   useEffect(load, [slug]);
 
   if (error) return (
@@ -42,6 +43,11 @@ export default function Product() {
     </>
   );
   const { product: p, reviews, related, config } = data;
+  const activeColor = selectedColor || p.colors?.[0];
+  const colorVariant = Array.isArray(p.colorVariants)
+    ? p.colorVariants.find((v) => String(v.color || '').toLowerCase() === String(activeColor?.name || '').toLowerCase())
+    : null;
+  const galleryImages = (colorVariant?.images?.length ? colorVariant.images : activeColor?.images?.length ? activeColor.images : p.images) || [];
   const seoDescription = `${p.name} (${naira(p.price)}) — ${p.blurb || p.spec || 'Unisex streetwear curated by Ranktel Collection.'} Shop online with Abuja store pickup or nationwide delivery across Nigeria.`;
   return (
     <main>
@@ -55,8 +61,8 @@ export default function Product() {
         jsonLd={buildProductSchema(p, reviews)}
       />
       <section className="wrap grid gap-8 py-8 lg:grid-cols-[1fr_380px]">
-        <Gallery key={p.slug} images={p.images} alt={p.name} />
-        <BuyBox key={p.slug} p={p} config={config} onAdded={openBag} />
+        <Gallery key={`${p.slug}-${activeColor?.name || 'default'}`} images={galleryImages} alt={p.name} />
+        <BuyBox key={p.slug} p={p} config={config} onAdded={openBag} selectedColor={activeColor} onSelectColor={setSelectedColor} />
       </section>
       {p.story && <Story s={p.story} />}
       {p.stats && <Appraisals p={p} reviews={reviews} />}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Lenis from 'lenis';
 import { getConfig, verifyPayment } from './api.js';
 import { useCart } from './CartContext.jsx';
@@ -17,6 +17,7 @@ export default function Layout() {
   const [notice, setNotice] = useState(null);
   const [ratedOrderNo, setRatedOrderNo] = useState('');
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const lenisRef = useRef(null);
   const cart = useCart();
 
@@ -76,8 +77,9 @@ export default function Layout() {
           cart.clear();
           setNotice({ ok: true, text: `Payment received. Order ${r.orderNo} is confirmed${r.trackingId ? ` (tracking ${r.trackingId})` : ''}.` });
           setRatedOrderNo(r.orderNo || 'Order');
+          navigate('/order-confirmed', { state: { order: r, justPaid: true }, replace: true });
         }
-        else setNotice({ ok: false, text: `Order ${r.orderNo} is not paid yet. Your bag is still saved.` });
+        else setNotice({ ok: false, text: `Payment pending — Order ${r.orderNo} is not paid yet. Your bag is still saved.` });
       })
       .catch((e) => setNotice({ ok: false, text: e.message }));
     // eslint-disable-next-line react-hooks/exhaustive-deps

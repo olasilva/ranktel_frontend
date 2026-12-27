@@ -18,7 +18,10 @@ const TRACKING_STEPS = [
   { status: 'completed', label: 'Delivered', detail: 'Your order has been completed.' },
 ];
 
-const statusLabel = (status) => status.replaceAll('_', ' ');
+const statusLabel = (status) => {
+  if (status === 'pending_payment' || status === 'awaiting_store_payment') return 'Payment pending';
+  return status.replaceAll('_', ' ');
+};
 const trackingProgress = {
   pending_payment: -1,
   awaiting_store_payment: -1,
@@ -47,7 +50,7 @@ function OrderTracker({ order, config }) {
           <p className="label">Tracking order</p>
           <h3 className="mt-2 text-lg font-bold">{order.orderNo}</h3>
         </div>
-        <span className={`text-xs font-bold uppercase ${isCancelled ? 'text-rose-400' : 'text-accent'}`}>
+        <span className={`text-xs font-bold uppercase ${isCancelled ? 'text-rose-400' : (order.status === 'pending_payment' || order.status === 'awaiting_store_payment') ? 'text-amber-300' : 'text-accent'}`}>
           {statusLabel(order.status)}
         </span>
       </div>
@@ -103,7 +106,14 @@ function OrderTracker({ order, config }) {
           Tracking code: <b className="text-neutral-200">{order.trackingId || 'Assigned when dispatched'}</b>
           {order.trackingId && <CopyTrackingCode trackingId={order.trackingId} />}
         </p>
-        <p className="sm:text-right">Total: <b className="text-neutral-200">{naira(order.total)}</b></p>
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+          <span>Total: <b className="text-neutral-200">{naira(order.total)}</b></span>
+          {!isCancelled && order.status !== 'pending_payment' && (
+            <button type="button" onClick={() => window.print()} className="text-xs text-accent underline print:hidden">
+              Print confirmation
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

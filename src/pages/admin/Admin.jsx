@@ -33,23 +33,59 @@ const EMPTY_UPDATE = { title: '', body: '', image_url: '' };
 const CATEGORY_SIZE_TYPES = { clothing: 'alpha', shoes: 'shoe', bags: 'one', accessories: 'belt' };
 const COLOR_PRESETS = [
   ['black', '#15151a'],
-  ['white', '#f5f5f4'],
+  ['white', '#f1eee8'],
+  ['ecru', '#d9d2c2'],
   ['cream', '#ebe4d5'],
   ['grey', '#8b8d93'],
   ['charcoal', '#3a3a40'],
   ['navy', '#1d2a4a'],
-  ['indigo', '#2b3fe6'],
+  ['indigo', '#2b3a67'],
   ['blue', '#3b82f6'],
-  ['olive', '#556b2f'],
+  ['teal', '#0f766e'],
+  ['olive', '#5b5f48'],
   ['green', '#16a34a'],
-  ['brown', '#6f4e37'],
+  ['camo', '#4b5320'],
+  ['brown', '#7a5638'],
   ['tan', '#b8956a'],
-  ['terracotta', '#b4511f'],
+  ['rust', '#b4511f'],
+  ['burgundy', '#6d1a2a'],
   ['red', '#dc2626'],
   ['yellow', '#eab308'],
-  ['purple', '#7e22ce'],
+  ['gold', '#d4af37'],
+  ['lilac', '#c4b5fd'],
 ];
 const PRESET_HEX = Object.fromEntries(COLOR_PRESETS);
+
+function getSizeLabels(sizeType, rangeStart = 36, rangeEnd = 46) {
+  if (sizeType === 'alpha') return ['S', 'M', 'L', 'XL', 'XXL'];
+  if (sizeType === 'waist') return ['28', '30', '32', '34', '36', '38', '40', '42'];
+  if (sizeType === 'belt') return ['S', 'M', 'L', 'XL'];
+  if (sizeType === 'one') return ['One Size'];
+  if (sizeType === 'shoe') {
+    const start = Math.max(1, Number(rangeStart) || 36);
+    const end = Math.max(start, Math.min(100, Number(rangeEnd) || 46));
+    const list = [];
+    for (let s = start; s <= end && list.length < 30; s += 1) list.push(String(s));
+    return list;
+  }
+  return ['S', 'M', 'L', 'XL', 'XXL'];
+}
+
+function buildSizeRows(sizeType, rangeStart, rangeEnd, existing = []) {
+  const existingMap = new Map(
+    (Array.isArray(existing) ? existing : []).map((row) => [String(row.size), row]),
+  );
+  return getSizeLabels(sizeType, rangeStart, rangeEnd).map((label) => {
+    const prev = existingMap.get(label);
+    return {
+      size: label,
+      stock: prev?.stock ?? 10,
+      kuruduStock: prev?.kuruduStock ?? prev?.stock ?? 5,
+      orozoStock: prev?.orozoStock ?? prev?.stock ?? 5,
+      pickup2h: prev?.pickup2h ?? true,
+    };
+  });
+}
 
 const parseColors = (value) => (
   Array.isArray(value)
@@ -65,16 +101,38 @@ const imageSource = (image) => (
     : image ? `/images/${image}` : ''
 );
 
-const productPayload = (product) => ({
-  ...product,
-  price: Number(product.price),
-  compareAt: product.compareAt === '' || product.compareAt == null ? null : Number(product.compareAt),
-  colors: Array.isArray(product.colors)
-    ? product.colors
-    : String(product.colors || '').split(',').map((color) => color.trim()).filter(Boolean),
-  rangeStart: Number(product.rangeStart),
-  rangeEnd: Number(product.rangeEnd),
-});
+const productPayload = (product) => {
+  const sizes = buildSizeRows(product.sizeType, product.rangeStart, product.rangeEnd, product.sizes)
+    .map((row) => ({
+      size: row.size,
+      stock: Math.max(0, Number(row.kuruduStock ?? 0) + Number(row.orozoStock ?? 0)) || Math.max(0, Number(row.stock) || 0),
+      kuruduStock: Math.max(0, Number(row.kuruduStock) || 0),
+      orozoStock: Math.max(0, Number(row.orozoStock) || 0),
+      pickup2h: Boolean(row.pickup2h),
+    }));
+  const colors = parseColors(product.colors);
+  const colorVariants = colors.map((colorName) => {
+    const key = colorName.toLowerCase();
+    const variant = product.colorVariants?.[key] || {};
+    return {
+      color: colorName,
+      images: Array.isArray(variant.images) ? variant.images.filter(Boolean) : [],
+      sizes: Array.isArray(variant.sizes) ? variant.sizes : sizes,
+    };
+  });
+  const firstVariantImg = colorVariants.find((v) => v.images.length > 0)?.images[0] || '';
+  return {
+    ...product,
+    price: Number(product.price),
+    compareAt: product.compareAt === '' || product.compareAt == null ? null : Number(product.compareAt),
+    colors,
+    image_url: product.image_url || firstVariantImg,
+    rangeStart: Number(product.rangeStart),
+    rangeEnd: Number(product.rangeEnd),
+    sizes,
+    colorVariants,
+  };
+};
 
 const toDateTimeInput = (value) => {
   if (!value) return '';
@@ -128,6 +186,8 @@ function ImageField({ imageUrl, onUrlChange, onImageFileChange, disabled }) {
 
 function ProductForm({ product, creating, saving, imageFile, onImageFileChange, onChange, onSubmit, onCancel }) {
   const [customColor, setCustomColor] = useState('');
+  const [variantFiles, setVariantFiles] = useState({});
+  const [variantUrlInputs, setVariantUrlInputs] = useState({});
   const set = (field) => (event) => {
     onChange({ ...product, [field]: event.target.value });
   };
@@ -136,9 +196,35 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
     const sizeType = product.sizeType === CATEGORY_SIZE_TYPES[product.category]
       ? CATEGORY_SIZE_TYPES[category]
       : product.sizeType;
-    onChange({ ...product, category, sizeType });
+    onChange({
+      ...product,
+      category,
+      sizeType,
+      sizes: buildSizeRows(sizeType, product.rangeStart, product.rangeEnd, product.sizes),
+    });
   };
   const selectedColors = parseColors(product.colors);
+  const sizeRows = buildSizeRows(product.sizeType, product.rangeStart, product.rangeEnd, product.sizes);
+
+  const updateSizeRow = (sizeLabel, patch) => {
+    const nextRows = sizeRows.map((row) => {
+      if (row.size !== sizeLabel) return row;
+      const merged = { ...row, ...patch };
+      const kurudu = Math.max(0, Number(merged.kuruduStock) || 0);
+      const orozo = Math.max(0, Number(merged.orozoStock) || 0);
+      return { ...merged, kuruduStock: kurudu, orozoStock: orozo, stock: kurudu + orozo };
+    });
+    onChange({ ...product, sizes: nextRows });
+  };
+
+  const setAllSizesQty = (qty) => {
+    const val = Math.max(0, Number(qty) || 0);
+    onChange({
+      ...product,
+      sizes: sizeRows.map((row) => ({ ...row, kuruduStock: val, orozoStock: val, stock: val * 2 })),
+    });
+  };
+
   const updateColors = (nextList) => {
     const deduped = [];
     const seen = new Set();
@@ -166,8 +252,42 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
     updateColors([...selectedColors, ...parts]);
     setCustomColor('');
   };
+
+  const addVariantImageUrl = (colorKey) => {
+    const url = (variantUrlInputs[colorKey] || '').trim();
+    if (!url) return;
+    const current = product.colorVariants?.[colorKey] || { images: [] };
+    onChange({
+      ...product,
+      colorVariants: {
+        ...product.colorVariants,
+        [colorKey]: { ...current, images: [...(current.images || []), url] },
+      },
+    });
+    setVariantUrlInputs((cur) => ({ ...cur, [colorKey]: '' }));
+  };
+
+  const removeVariantImage = (colorKey, idx) => {
+    const current = product.colorVariants?.[colorKey] || { images: [] };
+    onChange({
+      ...product,
+      colorVariants: {
+        ...product.colorVariants,
+        [colorKey]: { ...current, images: (current.images || []).filter((_, i) => i !== idx) },
+      },
+    });
+  };
+
+  const queueVariantFile = (colorKey, file) => {
+    if (!file) return;
+    setVariantFiles((cur) => ({
+      ...cur,
+      [colorKey]: [...(cur[colorKey] || []), file],
+    }));
+  };
+
   return (
-    <form onSubmit={(event) => onSubmit(event, imageFile)} className="mt-5 grid gap-3 border border-cobalt bg-panel p-5 sm:grid-cols-2">
+    <form onSubmit={(event) => onSubmit(event, imageFile, variantFiles)} className="mt-5 grid gap-3 border border-cobalt bg-panel p-5 sm:grid-cols-2">
       <h2 className="display text-xl sm:col-span-2">{creating ? 'Add product' : `Edit ${product.name}`}</h2>
       <label className="label">Product name<input required minLength="2" maxLength="120" className="field mt-2" value={product.name} onChange={set('name')} /></label>
       <label className="label">Category
@@ -183,7 +303,14 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
         </select>
       </label>
       <label className="label">Size type
-        <select className="field mt-2" value={product.sizeType} onChange={set('sizeType')}>
+        <select className="field mt-2" value={product.sizeType} onChange={(e) => {
+          const nextType = e.target.value;
+          onChange({
+            ...product,
+            sizeType: nextType,
+            sizes: buildSizeRows(nextType, product.rangeStart, product.rangeEnd, product.sizes),
+          });
+        }}>
           <option value="alpha">Alpha (S–XXL)</option><option value="waist">Waist sizes</option>
           <option value="shoe">EU shoe sizes</option><option value="belt">Belt sizes</option><option value="one">One size</option>
         </select>
@@ -194,20 +321,89 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
           <label className="label">Last EU size<input required type="number" min="2" max="100" className="field mt-2" value={product.rangeEnd} onChange={set('rangeEnd')} /></label>
         </>
       )}
+
+      {/* Per-size quantities & 2-hour instant pickup per store */}
+      <div className="space-y-2 border border-line bg-ink/40 p-4 sm:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="label text-accent">Size inventory &amp; 2-hour instant pickup</p>
+            <p className="mt-0.5 text-[11px] text-muted">Set quantity per store (0 = out of stock) and mark sizes ready for 2-hour pickup.</p>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" className="btn-line !py-1 !px-2.5 !text-[10px]" onClick={() => setAllSizesQty(5)}>Set all to 5</button>
+            <button type="button" className="btn-line !py-1 !px-2.5 !text-[10px]" onClick={() => setAllSizesQty(0)}>Set all to 0</button>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="text-[10px] uppercase tracking-wider text-muted">
+              <tr>
+                <th className="py-2 pr-3">Size</th>
+                <th className="py-2 pr-3">Kurudu qty</th>
+                <th className="py-2 pr-3">Orozo qty</th>
+                <th className="py-2 pr-3">Total</th>
+                <th className="py-2">2-hr Pickup</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line/60">
+              {sizeRows.map((row) => (
+                <tr key={row.size}>
+                  <td className="py-2 pr-3 font-bold text-white">{row.size}</td>
+                  <td className="py-2 pr-3">
+                    <input
+                      type="number"
+                      min="0"
+                      className="field !w-20 !py-1 text-xs"
+                      aria-label={`Kurudu quantity for size ${row.size}`}
+                      value={row.kuruduStock}
+                      onChange={(e) => updateSizeRow(row.size, { kuruduStock: e.target.value })}
+                    />
+                  </td>
+                  <td className="py-2 pr-3">
+                    <input
+                      type="number"
+                      min="0"
+                      className="field !w-20 !py-1 text-xs"
+                      aria-label={`Orozo quantity for size ${row.size}`}
+                      value={row.orozoStock}
+                      onChange={(e) => updateSizeRow(row.size, { orozoStock: e.target.value })}
+                    />
+                  </td>
+                  <td className={`py-2 pr-3 font-semibold ${row.stock < 1 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                    {row.stock < 1 ? 'Out' : row.stock}
+                  </td>
+                  <td className="py-2">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-neutral-300">
+                      <input
+                        type="checkbox"
+                        className="accent-[#ff7a1a]"
+                        checked={Boolean(row.pickup2h)}
+                        onChange={(e) => updateSizeRow(row.size, { pickup2h: e.target.checked })}
+                      />
+                      Ready
+                    </label>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <label className="label">Product label<input maxLength="80" className="field mt-2" value={product.kicker} onChange={set('kicker')} /></label>
       <label className="label">Materials / specification<input maxLength="200" className="field mt-2" value={product.spec} onChange={set('spec')} /></label>
       <div className="space-y-2.5 sm:col-span-2">
         <label className="label block">
-          Colors (select multiple or type comma-separated names)
+          Colors (select presets or type any color name, comma-separated)
           <input
             required
             className="field mt-2"
-            placeholder="black, white, navy"
+            placeholder="black, cream, camo, burgundy"
             value={Array.isArray(product.colors) ? product.colors.join(', ') : product.colors}
             onChange={set('colors')}
           />
         </label>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Preset product colors">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Product colors">
           {COLOR_PRESETS.map(([name, hex]) => {
             const active = selectedColors.some((c) => c.toLowerCase() === name || c.toLowerCase() === hex);
             return (
@@ -228,7 +424,7 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
           <input
             type="text"
             className="field !w-auto min-w-[200px] flex-1 !py-1.5 text-xs"
-            placeholder="Add custom color (e.g. burgundy, sky blue)"
+            placeholder="Add color name (e.g. ecru, rust, olive)"
             value={customColor}
             onChange={(event) => setCustomColor(event.target.value)}
             onKeyDown={(event) => {
@@ -241,22 +437,74 @@ function ProductForm({ product, creating, saving, imageFile, onImageFileChange, 
           <button type="button" className="btn-line !py-1.5 !px-3" onClick={addCustomColor}>Add color</button>
         </div>
         {selectedColors.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-1">
+          <div className="space-y-3 pt-1">
             {selectedColors.map((color) => {
-              const swatch = PRESET_HEX[color.toLowerCase()] || (/^#[0-9a-f]{3,8}$/i.test(color) ? color : null);
+              const key = color.toLowerCase();
+              const swatch = PRESET_HEX[key] || (/^#[0-9a-f]{3,8}$/i.test(color) ? color : null);
+              const variant = product.colorVariants?.[key] || { images: [] };
+              const queuedFiles = variantFiles[key] || [];
               return (
-                <span key={color} className="inline-flex items-center gap-1.5 border border-line bg-ink px-2.5 py-1 text-[11px] text-neutral-200">
-                  {swatch && <span className="h-2.5 w-2.5 rounded-full border border-white/25" style={{ background: swatch }} aria-hidden="true" />}
-                  <span>{color}</span>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${color}`}
-                    onClick={() => updateColors(selectedColors.filter((c) => c !== color))}
-                    className="!border-0 !bg-transparent !p-0 !shadow-none text-muted hover:text-rose-400"
-                  >
-                    ×
-                  </button>
-                </span>
+                <div key={color} className="border border-line bg-ink/40 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 text-xs font-bold uppercase text-white">
+                      {swatch && <span className="h-3 w-3 rounded-full border border-white/25" style={{ background: swatch }} aria-hidden="true" />}
+                      {color} pictures
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${color}`}
+                      onClick={() => updateColors(selectedColors.filter((c) => c !== color))}
+                      className="text-xs text-rose-400 underline"
+                    >
+                      Remove color
+                    </button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <input
+                      type="url"
+                      className="field min-w-[200px] flex-1 !py-1.5 text-xs"
+                      placeholder={`Paste image URL for ${color}`}
+                      value={variantUrlInputs[key] || ''}
+                      onChange={(e) => setVariantUrlInputs((cur) => ({ ...cur, [key]: e.target.value }))}
+                    />
+                    <button type="button" className="btn-line !py-1.5 !px-3" onClick={() => addVariantImageUrl(key)}>Add URL</button>
+                    <label className="btn-line cursor-pointer !py-1.5 !px-3">
+                      Upload photo
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = '';
+                          if (f) queueVariantFile(key, f);
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {(variant.images?.length > 0 || queuedFiles.length > 0) && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {(variant.images || []).map((imgUrl, idx) => (
+                        <div key={`${imgUrl}-${idx}`} className="relative border border-line bg-panel p-1">
+                          <img src={imageSource(imgUrl)} alt={`${color} ${idx + 1}`} className="h-14 w-14 object-cover" />
+                          <button
+                            type="button"
+                            aria-label="Remove image"
+                            onClick={() => removeVariantImage(key, idx)}
+                            className="absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full bg-rose-600 text-[10px] text-white"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                      {queuedFiles.map((file, idx) => (
+                        <span key={`${file.name}-${idx}`} className="inline-flex items-center gap-1 border border-accent/40 bg-accent/10 px-2 py-1 text-[11px] text-accent">
+                          Queued: {file.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -581,13 +829,31 @@ export default function Admin() {
     setProductImageFile(null);
     setCreating(false);
   };
-  const saveProduct = async (event, imageFile) => {
+  const saveProduct = async (event, imageFile, variantFiles = {}) => {
     event.preventDefault();
     setSavingProduct(true);
     setState((current) => ({ ...current, error: '', notice: '' }));
     try {
       const uploaded = imageFile ? await uploadAdminImage(imageFile) : null;
-      const payload = productPayload({ ...selected, image_url: uploaded?.image_url || selected.image_url });
+      const nextColorVariants = { ...(selected.colorVariants || {}) };
+      for (const [colorKey, files] of Object.entries(variantFiles || {})) {
+        if (!Array.isArray(files) || files.length === 0) continue;
+        const uploadedUrls = [];
+        for (const f of files) {
+          const res = await uploadAdminImage(f);
+          if (res?.image_url) uploadedUrls.push(res.image_url);
+        }
+        const existing = nextColorVariants[colorKey] || { images: [] };
+        nextColorVariants[colorKey] = {
+          ...existing,
+          images: [...(existing.images || []), ...uploadedUrls],
+        };
+      }
+      const payload = productPayload({
+        ...selected,
+        image_url: uploaded?.image_url || selected.image_url,
+        colorVariants: nextColorVariants,
+      });
       const result = creating
         ? await createAdminProduct(payload)
         : await updateAdminProduct(selected.slug, payload);

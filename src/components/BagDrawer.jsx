@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../CartContext.jsx';
-import { createOrder, STORE_PICKUP_ADDRESS } from '../api.js';
+import { createOrder } from '../api.js';
 import { naira } from '../format.js';
 import { FREE_DELIVERY_THRESHOLD } from '../data.js';
+import { PICKUP_STORES, estimateDeliveryFee, getPickupStore } from '../deliveryPricing.js';
 import Photo from './Photo.jsx';
 import { Close } from './Icons.jsx';
 import { useAuth } from '../AuthContext.jsx';
@@ -20,6 +21,7 @@ export default function BagDrawer({ open, onClose, config, configError }) {
   const [step, setStep] = useState('bag'); // bag | checkout | done
   const [f, setF] = useState(blank);
   const [delivery, setDelivery] = useState('pickup');
+  const [pickupStore, setPickupStore] = useState('kurudu');
   const [payment, setPayment] = useState('paystack');
   const [referralCode, setReferralCode] = useState('');
   const [st, setSt] = useState({ busy: false, err: '' });
@@ -45,9 +47,19 @@ export default function BagDrawer({ open, onClose, config, configError }) {
   }, [config, delivery]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const freeDeliveryThreshold = config?.freeDeliveryThreshold ?? FREE_DELIVERY_THRESHOLD;
-  const fee = delivery === 'ship' && cart.subtotal < freeDeliveryThreshold ? config?.shippingFee || 0 : 0;
+  const deliveryEstimate = delivery === 'ship'
+    ? estimateDeliveryFee({
+      address: f.address,
+      city: f.city,
+      subtotal: cart.subtotal,
+      freeThreshold: freeDeliveryThreshold,
+      backendShippingFee: config?.shippingFee || 0,
+    })
+    : { fee: 0, zoneLabel: 'Free store pickup' };
+  const fee = deliveryEstimate.fee;
   const total = cart.subtotal + fee;
-  const shippingReady = delivery === 'pickup' || config?.internationalShippingEnabled === true;
+  const activePickupStore = getPickupStore(pickupStore);
+  const shippingReady = delivery === 'pickup' || (Boolean(f.address.trim()) && Boolean(f.city.trim()));
   const paymentReady = Boolean(config) && shippingReady && (payment === 'paystack' ? config.paystack : payment === 'store' && delivery === 'pickup');
   if (!open) return null;
 
@@ -61,7 +73,12 @@ export default function BagDrawer({ open, onClose, config, configError }) {
     try {
       const res = await createOrder({
         items: cart.items.map((i) => ({ slug: i.slug, color: i.color, size: i.size, qty: i.qty })),
-        customer: f, delivery, payment, referralCode,
+        customer: f,
+        delivery,
+        payment,
+        ...(delivery === 'pickup' ? { pickupStore } : { shippingFee: fee }),
+        callbackUrl: `${window.location.origin}/order-confirmed`,
+        referralCode,
       });
       if (res.authorizationUrl) { window.location.href = res.authorizationUrl; return; }
       cart.clear(); setDone(res); setStep('done'); setRatingOpen(true); setSt({ busy: false, err: '' });
@@ -137,16 +154,36 @@ export default function BagDrawer({ open, onClose, config, configError }) {
                 <input required type="email" className="field" placeholder="Email" autoComplete="email" value={f.email} onChange={set('email')} aria-label="Email" />
               </div>
               <fieldset className="space-y-2"><legend className="label mb-2">Delivery</legend>
-                <Choice checked={delivery === 'pickup'} onChange={() => pickDelivery('pickup')} title="Pickup at Kurudu, Abuja" sub="Free • ready in 2 hours" />
-                <p className="ml-8 text-xs text-muted">Pickup address: <StoreLocationLink config={config} className="text-accent underline">{config?.pickup || STORE_PICKUP_ADDRESS}</StoreLocationLink></p>
-                <StoreLocationLink config={config} className="ml-8 text-xs text-accent underline">View pickup location on map ↗</StoreLocationLink>
-                <Choice checked={delivery === 'ship'} onChange={() => pickDelivery('ship')} title="International shipping from China" sub="Destination rates and delivery times are being finalized." disabled={!config?.internationalShippingEnabled} />
+                <Choice checked={delivery === 'pickup'} onChange={() => pickDelivery('pickup')} title="Store pickup (Kurudu or Orozo)" sub="Free • ready in 2 hours" />
+                {delivery === 'pickup' && (
+                  <div className="ml-4 space-y-2 border-l border-line pl-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      {PICKUP_STORES.map((store) => (
+                        <button
+                          key={store.id}
+                          type="button"
+                          onClick={() => setPickupStore(store.id)}
+                          className={`border p-2 text-left text-[11px] ${pickupStore === store.id ? '!border-accent !bg-accent/10 text-white' : 'border-line text-muted'}`}
+                        >
+                          <b className="block uppercase">{store.shortName}</b>
+                          <span className="line-clamp-1 text-[10px]">{store.phone}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <StoreLocationLink config={config} mapUrl={activePickupStore.mapUrl} className="block text-xs text-accent underline">
+                      {activePickupStore.address} ↗
+                    </StoreLocationLink>
+                  </div>
+                )}
+                <Choice checked={delivery === 'ship'} onChange={() => pickDelivery('ship')} title="Abuja & Nationwide Delivery" sub="Fee calculated automatically from your address" />
               </fieldset>
-              {config && !config.internationalShippingEnabled && <p role="status" className="text-sm text-muted">International checkout is temporarily unavailable while destination shipping rates, delivery times, and customs terms are confirmed.</p>}
               {delivery === 'ship' && (
                 <div className="space-y-3">
-                  <input required className="field" placeholder="Delivery address" autoComplete="street-address" value={f.address} onChange={set('address')} aria-label="Delivery address" />
-                  <input required className="field" placeholder="City" autoComplete="address-level2" value={f.city} onChange={set('city')} aria-label="City" />
+                  <input required className="field" placeholder="Delivery address (e.g. Wuse 2)" autoComplete="street-address" value={f.address} onChange={set('address')} aria-label="Delivery address" />
+                  <input required className="field" placeholder="City (e.g. Abuja)" autoComplete="address-level2" value={f.city} onChange={set('city')} aria-label="City" />
+                  <p className="text-xs text-muted">
+                    {deliveryEstimate.zoneLabel}: <b className="text-accent">{fee ? naira(fee) : 'Free'}</b>
+                  </p>
                 </div>
               )}
               <input className="field" placeholder="Referral code (optional)" value={referralCode} onChange={(e) => setReferralCode(e.target.value)} />
