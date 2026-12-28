@@ -38,8 +38,9 @@ const NotFound = () => (
 );
 const AccountGate = () => {
   const { user, sessionReady } = useAuth();
+  if (user) return <Account />;
   if (!sessionReady) return <Loader label="Checking session…" className="wrap justify-center py-40" />;
-  return user ? <Account /> : <Auth />;
+  return <Auth />;
 };
 
 function shouldShowInitialSplash() {

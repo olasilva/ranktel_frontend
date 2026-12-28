@@ -7,7 +7,7 @@ const storedUser = () => { try { return JSON.parse(localStorage.getItem(USER_KEY
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(storedUser);
-  const [sessionReady, setSessionReady] = useState(() => !localStorage.getItem(authTokenKey));
+  const [sessionReady, setSessionReady] = useState(true);
 
   const save = (result) => {
     localStorage.setItem(authTokenKey, result.token);
