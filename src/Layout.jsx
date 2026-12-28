@@ -76,7 +76,6 @@ export default function Layout() {
         if (r.status === 'paid') {
           cart.clear();
           setNotice({ ok: true, text: `Payment received. Order ${r.orderNo} is confirmed${r.trackingId ? ` (tracking ${r.trackingId})` : ''}.` });
-          setRatedOrderNo(r.orderNo || 'Order');
           navigate('/order-confirmed', { state: { order: r, justPaid: true }, replace: true });
         }
         else {
