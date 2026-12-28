@@ -148,7 +148,7 @@ export default function Auth({ create = false }) {
             onClick={() => setAuthMode('otp')}
             className={`py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] ${authMode === 'otp' ? '!border-cobalt !bg-cobalt text-white' : 'text-neutral-300 hover:text-white'}`}
           >
-            Email code (1-min)
+            {create ? 'Sign up with email' : 'Sign in with email'}
           </button>
           <button
             type="button"
