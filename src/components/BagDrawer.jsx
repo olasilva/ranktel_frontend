@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../CartContext.jsx';
-import { createOrder } from '../api.js';
+import { authTokenKey, createOrder } from '../api.js';
 import { naira } from '../format.js';
 import { FREE_DELIVERY_THRESHOLD } from '../data.js';
 import { PICKUP_STORES, estimateDeliveryFee, getPickupStore } from '../deliveryPricing.js';
@@ -68,18 +68,23 @@ export default function BagDrawer({ open, onClose, config, configError }) {
 
   async function submit(e) {
     e.preventDefault();
-    if (!user) {
+    if (!user || !localStorage.getItem(authTokenKey)) {
       sessionStorage.setItem('ranktel-pending-checkout', '1');
       onClose();
       navigate('/account', { state: { from: '/?checkout=1', notice: 'Please sign in first to place your order.' } });
       return;
     }
     if (!paymentReady) return;
+    const phoneClean = f.phone.trim();
+    if (!/^[+\d][\d\s()-]{6,}$/.test(phoneClean)) {
+      setSt({ busy: false, err: 'Please enter a valid phone number (at least 7 digits).' });
+      return;
+    }
     setSt({ busy: true, err: '' });
     try {
       const res = await createOrder({
         items: cart.items.map((i) => ({ slug: i.slug, color: i.color, size: i.size, qty: i.qty })),
-        customer: f,
+        customer: { ...f, name: f.name.trim(), phone: phoneClean, email: f.email.trim(), address: f.address.trim(), city: f.city.trim() },
         delivery,
         payment,
         ...(delivery === 'pickup' ? { pickupStore } : { shippingFee: fee }),

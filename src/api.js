@@ -102,6 +102,7 @@ export const login = (body) => post('/auth/login', body);
 export const requestPasswordReset = (email) => post('/auth/forgot-password', { email });
 export const getMe = () => req('/auth/me');
 export const authTokenKey = TOKEN_KEY;
+export const refreshTokenKey = REFRESH_TOKEN_KEY;
 export const authRefreshTokenKey = REFRESH_TOKEN_KEY;
 export const authUserKey = USER_KEY;
 export const authExpiredEvent = AUTH_EXPIRED_EVENT;

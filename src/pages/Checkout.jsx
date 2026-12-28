@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useCart } from '../CartContext.jsx';
-import { createOrder, validatePromo } from '../api.js';
+import { authTokenKey, createOrder, validatePromo } from '../api.js';
 import { naira } from '../format.js';
 import { FREE_DELIVERY_THRESHOLD } from '../data.js';
 import { PICKUP_STORES, estimateDeliveryFee, getPickupStore } from '../deliveryPricing.js';
@@ -41,7 +41,7 @@ export default function Checkout() {
       return delivery === 'pickup' ? 'store' : '';
     });
   }, [config, delivery]);
-  if (!user) return <Navigate to="/account" state={{ from: '/checkout', notice: 'Please sign in first to place your order.' }} replace />;
+  if (!user || !localStorage.getItem(authTokenKey)) return <Navigate to="/account" state={{ from: '/checkout', notice: 'Please sign in first to place your order.' }} replace />;
   if (!cart.items.length) return (
     <main className="wrap py-32 text-center">
       <Seo title="Checkout | Ranktel Collection" description="Complete your Ranktel Collection order." path="/checkout" noindex />
@@ -90,11 +90,16 @@ export default function Checkout() {
   async function submit(event) {
     event.preventDefault();
     if (!paymentReady) return;
+    const phoneClean = form.phone.trim();
+    if (!/^[+\d][\d\s()-]{6,}$/.test(phoneClean)) {
+      setState({ busy: false, error: 'Please enter a valid phone number (at least 7 digits).' });
+      return;
+    }
     setState({ busy: true, error: '' });
     try {
       const result = await createOrder({
         items: orderItems,
-        customer: form,
+        customer: { ...form, name: form.name.trim(), phone: phoneClean, email: form.email.trim(), address: form.address.trim(), city: form.city.trim() },
         delivery,
         payment,
         ...(delivery === 'pickup' ? { pickupStore } : { shippingFee: fee }),
