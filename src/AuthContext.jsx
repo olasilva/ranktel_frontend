@@ -4,6 +4,16 @@ import { authTokenKey, getMe, login, refreshTokenKey, register, verifyEmailCode 
 const Ctx = createContext(null);
 const USER_KEY = 'ranktel-auth-user';
 const storedUser = () => { try { return JSON.parse(localStorage.getItem(USER_KEY)) || null; } catch { return null; } };
+function isJwtExpired(token) {
+  try {
+    const part = String(token || '').split('.')[1];
+    if (!part) return false;
+    const payload = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now() + 10000;
+  } catch {
+    return false;
+  }
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(storedUser);
@@ -33,7 +43,10 @@ export function AuthProvider({ children }) {
     window.addEventListener('ranktel:auth-expired', onExpired);
     const token = localStorage.getItem(authTokenKey);
     if (!token) {
-      setSessionReady(true);
+      return () => window.removeEventListener('ranktel:auth-expired', onExpired);
+    }
+    if (isJwtExpired(token) && !localStorage.getItem(refreshTokenKey)) {
+      signOut();
       return () => window.removeEventListener('ranktel:auth-expired', onExpired);
     }
     getMe()
