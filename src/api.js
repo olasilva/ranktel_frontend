@@ -99,6 +99,8 @@ export const sendReview = (body) => post('/reviews', body);
 export const subscribe = (email) => post('/newsletter', { email });
 export const register = (body) => post('/auth/register', body);
 export const login = (body) => post('/auth/login', body);
+export const sendEmailCode = (body) => post('/auth/email-code/send', body);
+export const verifyEmailCode = (body) => post('/auth/email-code/verify', body);
 export const requestPasswordReset = (email) => post('/auth/forgot-password', { email });
 export const getMe = () => req('/auth/me');
 export const authTokenKey = TOKEN_KEY;

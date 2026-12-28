@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { authTokenKey, getMe, login, refreshTokenKey, register } from './api.js';
+import { authTokenKey, getMe, login, refreshTokenKey, register, verifyEmailCode } from './api.js';
 
 const Ctx = createContext(null);
 const USER_KEY = 'ranktel-auth-user';
@@ -52,6 +52,7 @@ export function AuthProvider({ children }) {
 
   const signIn = async (credentials) => save(await login(credentials));
   const signUp = async (credentials) => save(await register(credentials));
+  const signInWithEmailCode = async (payload) => save(await verifyEmailCode(payload));
   const refresh = async () => {
     const result = await getMe();
     if (result?.user) {
@@ -60,7 +61,7 @@ export function AuthProvider({ children }) {
     }
     return result.user;
   };
-  const value = useMemo(() => ({ user, sessionReady, signIn, signUp, signOut, refresh }), [user, sessionReady]);
+  const value = useMemo(() => ({ user, sessionReady, signIn, signUp, signInWithEmailCode, signOut, refresh }), [user, sessionReady]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 export const useAuth = () => useContext(Ctx);
