@@ -120,7 +120,9 @@ export default function Auth({ create = false }) {
     }
   }
 
-  const formattedTimer = `0:${String(secondsLeft).padStart(2, '0')}`;
+  const timerMinutes = Math.floor(secondsLeft / 60);
+  const timerSeconds = secondsLeft % 60;
+  const formattedTimer = `${timerMinutes}:${String(timerSeconds).padStart(2, '0')}`;
 
   return (
     <main className="wrap grid min-h-[calc(100vh-10rem)] items-center py-12">
